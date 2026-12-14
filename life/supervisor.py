@@ -18,7 +18,7 @@ class Supervisor:
             self.worker = subprocess.Popen(command, stdin=subprocess.DEVNULL)
 
     def emergency_stop(self):
-        start = time.monotonic()
+        start = time.perf_counter()
         with self._control:
             self.latched = True
             outcome = 'already stopped'
@@ -35,7 +35,7 @@ class Supervisor:
             finally:
                 self.audit.append({'utc': datetime.now(timezone.utc).isoformat(),
                                    'outcome': outcome if not self.worker or self.worker.poll() is not None else 'unconfirmed',
-                                   'seconds': time.monotonic()-start})
+                                   'seconds': time.perf_counter()-start})
             return self.audit[-1]
 
     def reset(self):
