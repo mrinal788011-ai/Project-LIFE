@@ -1,2 +1,1 @@
-# ANIMA-NPC
-An experimental cognitive architecture for autonomous, adaptive and lifelike NPCs in next-generation games.
+Project LIFE — An artificial-life research framework exploring autonomous intelligence, curiosity, continual learning, emergent language, social development and evolution within a controlled virtual universe.
