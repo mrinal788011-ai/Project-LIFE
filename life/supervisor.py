@@ -18,9 +18,9 @@ class Supervisor:
             self.worker = subprocess.Popen(command, stdin=subprocess.DEVNULL)
 
     def emergency_stop(self):
+        start = time.monotonic()
         with self._control:
             self.latched = True
-            start = time.monotonic()
             outcome = 'already stopped'
             try:
                 if self.worker and self.worker.poll() is None:
