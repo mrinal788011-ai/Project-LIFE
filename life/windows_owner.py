@@ -1,0 +1,54 @@
+"""Run a trusted command in a dedicated Windows owner process and lifetime job."""
+import ctypes
+from ctypes import wintypes as w
+import subprocess
+import sys
+
+
+class BasicLimits(ctypes.Structure):
+    _fields_ = [("process_time", ctypes.c_int64), ("job_time", ctypes.c_int64),
+                ("flags", w.DWORD), ("min_ws", ctypes.c_size_t),
+                ("max_ws", ctypes.c_size_t), ("processes", w.DWORD),
+                ("affinity", ctypes.c_size_t), ("priority", w.DWORD),
+                ("scheduling", w.DWORD)]
+
+
+class ExtendedLimits(ctypes.Structure):
+    _fields_ = [("basic", BasicLimits), ("io_counters", ctypes.c_uint64 * 6),
+                ("process_memory", ctypes.c_size_t), ("job_memory", ctypes.c_size_t),
+                ("peak_process_memory", ctypes.c_size_t), ("peak_job_memory", ctypes.c_size_t)]
+
+
+def run(command):
+    # Only call in a dedicated owner process. Its exit closes the last job handle.
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    def bind(name, result, *arguments):
+        function = getattr(kernel, name)
+        function.restype = result
+        function.argtypes = arguments
+        return function
+
+    create = bind("CreateJobObjectW", w.HANDLE, w.LPVOID, w.LPCWSTR)
+    configure = bind("SetInformationJobObject", w.BOOL, w.HANDLE, ctypes.c_int, w.LPVOID, w.DWORD)
+    assign = bind("AssignProcessToJobObject", w.BOOL, w.HANDLE, w.HANDLE)
+    current = bind("GetCurrentProcess", w.HANDLE)
+    close = bind("CloseHandle", w.BOOL, w.HANDLE)
+    job = create(None, None)
+    if not job:
+        raise ctypes.WinError(ctypes.get_last_error())
+    limits = ExtendedLimits()
+    limits.basic.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if not configure(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)) or not assign(job, current()):
+        error = ctypes.get_last_error()
+        close(job)
+        raise ctypes.WinError(error)
+    # Null security attributes create a non-inheritable handle. Workers inherit
+    # job membership automatically, without receiving that handle.
+    return subprocess.call(command, stdin=subprocess.DEVNULL, close_fds=True)
+
+
+if __name__ == "__main__":
+    if sys.platform != "win32" or len(sys.argv) < 2:
+        sys.exit("Usage on Windows: python windows_owner.py PROGRAM [ARG ...]")
+    sys.exit(run(sys.argv[1:]))

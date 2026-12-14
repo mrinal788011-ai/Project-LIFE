@@ -2,6 +2,8 @@ name: Windows supervisor
 on:
   push:
     paths:
+      - 'life/windows_owner.py'
+      - 'life/test_windows_owner.py'
       - 'life/supervisor.py'
       - 'life/test_control_race.py'
       - 'life/benchmark_stop.py'
@@ -17,4 +19,5 @@ jobs:
         with:
           persist-credentials: false
       - run: python -m unittest discover -s life -p test_control_race.py -v
+      - run: python -m unittest discover -s life -p test_windows_owner.py -v
       - run: python life/benchmark_stop.py
