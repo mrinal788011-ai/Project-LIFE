@@ -29,10 +29,10 @@ def sample(delay):
             launch = pool.submit(control.start, [sys.executable, "-c", "import time; time.sleep(5)"])
             if not launching.wait(3):
                 raise TimeoutError("No launch request")
-            start = time.monotonic()
+            start = time.perf_counter()
             stop_requested.set()
             record = control.emergency_stop()
-            elapsed = time.monotonic() - start
+            elapsed = time.perf_counter() - start
             launch.result()
         if control.worker.poll() is None or not control.latched:
             raise RuntimeError("Stop was not confirmed")
