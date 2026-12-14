@@ -12,6 +12,7 @@ from supervisor import Supervisor
 class StopDuringLaunch(unittest.TestCase):
     def test_pending_launch_is_stopped_and_stays_latched(self):
         control = Supervisor()
+        control.reset()
         launching = threading.Event()
         release = threading.Event()
         stopping = threading.Event()
@@ -47,3 +48,29 @@ class StopDuringLaunch(unittest.TestCase):
         finally:
             release.set()
             control.emergency_stop()
+
+
+class ColdStart(unittest.TestCase):
+    def test_process_loss_discards_previous_permission_to_run(self):
+        # Simulate abrupt loss both while armed and after an emergency stop.
+        from pathlib import Path
+        directory = Path(__file__).resolve().parent
+        for stopped in (False, True):
+            with self.subTest(stopped=stopped):
+                setup = "from supervisor import Supervisor; import os; s = Supervisor(); s.reset(); "
+                if stopped:
+                    setup += "s.emergency_stop(); "
+                old = subprocess.run([sys.executable, "-c", setup + "os._exit(23)"],
+                                     cwd=directory, timeout=5)
+                self.assertEqual(old.returncode, 23)
+                replacement = Supervisor()
+                with patch("supervisor.subprocess.Popen") as spawn:
+                    with self.assertRaises(RuntimeError):
+                        replacement.start([sys.executable, "-V"])
+                    replacement.reset()
+                    spawn.assert_not_called()
+                replacement.start([sys.executable, "-c", "pass"])
+                try:
+                    self.assertEqual(replacement.worker.wait(timeout=5), 0)
+                finally:
+                    replacement.emergency_stop()

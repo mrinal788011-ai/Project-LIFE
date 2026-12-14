@@ -8,7 +8,7 @@ class Supervisor:
     def __init__(self):
         self._control = threading.Lock()
         self.worker = None
-        self.latched = False
+        self.latched = True  # Every supervisor lifetime requires an operator reset.
         self.audit = []
 
     def start(self, command):

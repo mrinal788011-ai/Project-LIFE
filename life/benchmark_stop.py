@@ -13,6 +13,7 @@ from supervisor import Supervisor
 
 def sample(delay):
     control = Supervisor()
+    control.reset()
     launching = threading.Event()
     stop_requested = threading.Event()
     spawn = subprocess.Popen
