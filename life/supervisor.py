@@ -1,5 +1,6 @@
 """External supervisor for a trusted single-process worker."""
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 import threading
@@ -21,6 +22,7 @@ class Supervisor:
             self._job = None
 
     def start(self, command):
+        receipt_dir = None
         with self._control:
             if self.latched or (self.worker and self.worker.poll() is None):
                 raise RuntimeError('Start blocked')
@@ -37,18 +39,47 @@ class Supervisor:
                     arguments = ["--supervised-string", command]
                 else:
                     arguments = ["--supervised", *command]
-                self.worker = subprocess.Popen([sys.executable, "-I", owner, "--outer-job", *arguments],
-                                               stdin=subprocess.PIPE, close_fds=True)
+                receipt_dir = tempfile.TemporaryDirectory(prefix="life-start-")
+                receipt = Path(receipt_dir.name) / "started"
                 try:
+                    self.worker = subprocess.Popen([sys.executable, "-I", owner, "--outer-job",
+                                                    str(receipt), *arguments],
+                                                   stdin=subprocess.PIPE, close_fds=True)
+                    launched = self.worker
                     self._job = DrainJob(self.worker.pid)
                     self.worker.stdin.write(b"AG")
                     self.worker.stdin.flush()
                 except OSError:
                     self.latched = True
-                    self.worker.stdin.close()
+                    receipt_dir.cleanup()
+                    if self.worker and self.worker.stdin:
+                        self.worker.stdin.close()
                     raise
             else:
                 self.worker = subprocess.Popen(command, stdin=subprocess.DEVNULL)
+
+        if receipt_dir is not None:
+            # Wait outside the control lock so an emergency stop can interrupt startup.
+            try:
+                deadline = time.monotonic() + 2
+                while not receipt.is_file():
+                    code = launched.poll()
+                    if code is not None:
+                        if receipt.is_file():
+                            break
+                        raise OSError(f"Worker startup failed (owner exit {code})")
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("Worker launch acknowledgment timed out")
+                    time.sleep(0.005)
+            except OSError:
+                with self._control:
+                    if self.worker is launched:
+                        self.latched = True
+                        launched.stdin.close()
+                        self._finish_job()
+                raise
+            finally:
+                receipt_dir.cleanup()
 
     def emergency_stop(self):
         start = time.perf_counter()

@@ -36,7 +36,11 @@ class StopDuringLaunch(unittest.TestCase):
                 halt = pool.submit(stop)
                 self.assertTrue(stopping.wait(3))
                 release.set()
-                launch.result(timeout=4)
+                try:
+                    launch.result(timeout=4)
+                except OSError as error:
+                    if sys.platform != "win32" or "Worker startup failed" not in str(error):
+                        raise
                 result = halt.result(timeout=4)
             self.assertIn(result["outcome"], ("terminated", "killed"))
             self.assertIsNotNone(control.worker.poll())

@@ -191,3 +191,20 @@ print((time.process_time() - cpu) / (time.perf_counter() - start))
             self.assertGreater(share, 0)
             if label == "job":
                 self.assertLess(share, 0.65)
+
+    def test_failed_executable_launch_is_reported_and_latched(self):
+        from supervisor import Supervisor
+
+        control = Supervisor()
+        control.reset()
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(OSError, "Worker startup failed"):
+                control.start([str(Path(directory) / "missing.exe")])
+        self.assertTrue(control.latched)
+        self.assertIsNone(control._job)
+        with self.assertRaises(RuntimeError):
+            control.start([sys.executable, "-V"])
+        control.reset()
+        control.start([sys.executable, "-c", "pass"])
+        self.assertEqual(control.worker.wait(timeout=5), 0)
+        control.emergency_stop()

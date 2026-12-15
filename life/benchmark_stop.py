@@ -34,7 +34,11 @@ def sample(delay):
             stop_requested.set()
             record = control.emergency_stop()
             elapsed = time.perf_counter() - start
-            launch.result()
+            try:
+                launch.result()
+            except OSError as error:
+                if sys.platform != "win32" or "Worker startup failed" not in str(error):
+                    raise
         if control.worker.poll() is None or not control.latched:
             raise RuntimeError("Stop was not confirmed")
         return elapsed, record["seconds"]

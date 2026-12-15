@@ -25,7 +25,7 @@ class ExtendedLimits(ctypes.Structure):
                 ("peak_process_memory", ctypes.c_size_t), ("peak_job_memory", ctypes.c_size_t)]
 
 
-def run(command, *, supervised=False):
+def run(command, *, supervised=False, receipt=None):
     # Only call in a dedicated owner process. Its exit closes the last job handle.
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
 
@@ -71,19 +71,24 @@ def run(command, *, supervised=False):
                 os._exit(125)
 
         threading.Thread(target=watch_supervisor, daemon=True).start()
-    return subprocess.call(command, stdin=subprocess.DEVNULL, close_fds=True)
+    with subprocess.Popen(command, stdin=subprocess.DEVNULL, close_fds=True) as worker:
+        if receipt is not None:
+            with open(receipt, "xb"):
+                pass
+        return worker.wait()
 
 
 if __name__ == "__main__":
     if sys.platform != "win32" or len(sys.argv) < 2:
         sys.exit("Usage on Windows: python windows_owner.py PROGRAM [ARG ...]")
     command = sys.argv[1:]
+    receipt = None
     if command[:1] == ["--outer-job"]:
         if os.read(sys.stdin.fileno(), 1) != b"A":
             sys.exit(125)
-        command = command[1:]
+        receipt, command = command[1], command[2:]
     if command[0] in ("--supervised", "--supervised-string"):
         command = command[1] if command[0] == "--supervised-string" else command[1:]
         # Leave without racing interpreter finalization against the pipe reader.
-        os._exit(run(command, supervised=True))
+        os._exit(run(command, supervised=True, receipt=receipt))
     sys.exit(run(command))
