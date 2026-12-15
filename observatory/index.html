@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>LIFE Observatory · Social replay</title>
+<style>body{margin:2rem auto;max-width:52rem;padding:0 1rem;background:#101c21;color:#edf2ec;font:1rem/1.55 system-ui}h1{font-size:2rem}input{accent-color:#69d7bd}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}pre{background:#1c3037;padding:1rem}label{display:block;margin:1rem 0}</style>
+<h1>LIFE Observatory</h1><p>Generate a finite social replay from the repository root.</p>
+<code>python life/eden_social_trial.py --mode learned --format json &gt; replay.json</code>
+<label>Open local replay <input type="file" id="file" accept=".json"></label>
+<p id="status" role="status">Offline · no recording loaded</p>
+<label>Inspect tick <input id="tick" type="range" min="0" value="0" disabled></label>
+<pre id="event"></pre>
+<script>
+const file = document.querySelector('#file'), tick = document.querySelector('#tick');
+const statusLine = document.querySelector('#status'), detail = document.querySelector('#event');
+let events = [], revision = 0;
+function show() { detail.textContent = JSON.stringify(events[Number(tick.value)], null, 2); }
+tick.oninput = show;
+file.onchange = async () => {
+  const version = ++revision, source = file.files[0];
+  events = []; tick.disabled = true; detail.textContent = ''; statusLine.textContent = 'Offline · no recording loaded';
+  if (!source) return;
+  try {
+    if (source.size > 131072) throw Error();
+    const data = JSON.parse(await source.text());
+    if (version !== revision) return;
+    if (data.schema !== 'eden.social.v1' || !Array.isArray(data.events) ||
+        data.events.length < 1 || data.events.length > 64 ||
+        !data.events.every((e,i) => e && e.tick === i && ['Adam','Eve'].includes(e.sender))) throw Error();
+    events = data.events; tick.max = events.length - 1; tick.value = 0; tick.disabled = false;
+    statusLine.textContent = 'Offline replay · ' + events.length + ' recorded ticks'; show();
+  } catch { if (version === revision) statusLine.textContent = 'Offline · invalid or oversized recording'; }
+};
+</script></html>
