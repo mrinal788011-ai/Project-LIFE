@@ -8,16 +8,25 @@
 <label>Open local replay <input type="file" id="file" accept=".json"></label>
 <p id="status" role="status">Offline · no recording loaded</p>
 <label>Inspect tick <input id="tick" type="range" min="0" value="0" disabled></label>
-<pre id="event"></pre>
+<p id="decision"></p>
+<details><summary>Recorded event</summary><pre id="event"></pre></details>
 <script>
 const file = document.querySelector('#file'), tick = document.querySelector('#tick');
 const statusLine = document.querySelector('#status'), detail = document.querySelector('#event');
 let events = [], revision = 0;
-function show() { detail.textContent = JSON.stringify(events[Number(tick.value)], null, 2); }
+const decision = document.querySelector('#decision');
+function show() {
+  const event = events[Number(tick.value)];
+  const report = event.sent === null ? 'stayed silent' : 'sent a report';
+  decision.textContent = 'Tick ' + event.tick + ' · ' + event.sender + ' ' + report +
+    '. ' + event.receiver + ' visited cell ' + event.action + ' and observed ' +
+    event.observed + '. Net points: ' + event.net_points + '.';
+  detail.textContent = JSON.stringify(event, null, 2);
+}
 tick.oninput = show;
 file.onchange = async () => {
   const version = ++revision, source = file.files[0];
-  events = []; tick.disabled = true; detail.textContent = ''; statusLine.textContent = 'Offline · no recording loaded';
+  decision.textContent = ''; events = []; tick.disabled = true; detail.textContent = ''; statusLine.textContent = 'Offline · no recording loaded';
   if (!source) return;
   try {
     if (source.size > 131072) throw Error();
@@ -25,7 +34,11 @@ file.onchange = async () => {
     if (version !== revision) return;
     if (data.schema !== 'eden.social.v1' || !Array.isArray(data.events) ||
         data.events.length < 1 || data.events.length > 64 ||
-        !data.events.every((e,i) => e && e.tick === i && ['Adam','Eve'].includes(e.sender))) throw Error();
+        !data.events.every((e,i) => e && e.tick === i && ['Adam','Eve'].includes(e.sender) &&
+          ['Adam','Eve'].includes(e.receiver) && e.receiver !== e.sender &&
+          (e.sent === null || (e.sent && e.sent.sender === e.sender && e.sent.tick === i)) &&
+          [0,1].includes(e.action) && ['resource','hazard'].includes(e.observed) &&
+          Number.isInteger(e.net_points))) throw Error();
     events = data.events; tick.max = events.length - 1; tick.value = 0; tick.disabled = false;
     statusLine.textContent = 'Offline replay · ' + events.length + ' recorded ticks'; show();
   } catch { if (version === revision) statusLine.textContent = 'Offline · invalid or oversized recording'; }
