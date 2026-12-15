@@ -11,6 +11,8 @@ A developmental approach asks how competencies accumulate through experience rat
 ## Related work
 Bellemare et al. (2016) extend count-based exploration using pseudo-counts derived from density models [1]. LIFE's small tabular prototypes instead permit direct visit counting. Pathak et al. (2019) investigate exploration through model disagreement [2], an alternative to visitation-based novelty. Tang et al. (2017) study count-based exploration with state hashing [3]. These works motivate comparisons rather than establish novelty for LIFE.
 
+Watkins and Dayan (1992) establish convergence of tabular Q-learning under specified stationary Markov assumptions [4]. The revision benchmark instead uses immediate reward estimates in a changing contextual bandit; the convergence theorem does not apply. Sutton (1990) already integrates learning, planning and reactive execution in Dyna [5], including adaptation to changing environments. LIFE therefore cannot claim novelty merely from combining learning components.
+
 ## Research questions
 1. Does need-gated novelty improve exploration at a matched survival rate?
 2. Does bounded episodic recall improve adaptation relative to value learning?
@@ -21,7 +23,8 @@ Bellemare et al. (2016) extend count-based exploration using pseudo-counts deriv
 Use paired random seeds, frozen-policy held-out evaluation, random and learned baselines, component ablations, and seed-level uncertainty intervals. Record source commit, environment, command, raw outputs and failures. Compare survival, coverage, adaptation latency, memory use and communication success. Separate exploratory tuning from confirmatory evaluation. The proposed agents Adam and Eve have equal initial capacities; names do not imply biological sex or consciousness.
 
 ## Results
-Pending independent reproduction. Existing numerical claims in historical logs must not be treated as verified evidence without actual execution artifacts. Report negative results and corrections explicitly.
+### Knowledge revision: reproduced exploratory benchmark
+Exact source blob f50a8ad3dd574054ae6bf88e1b1f12e56f35ea3a executed with Python 3.13.5 on Linux x86_64 on 15 December 2026. Across 20 seeds, 200 decisions per mode, mean accuracy before change / immediately after / final 20 decisions was 84/6.5/79.25% for full-window recall, 84/10/83.25% for recent recall, and 84/6.25/57.75% for incremental value estimation. These reproduce the historical log. The baseline labeled q is a contextual bandit update, not a sequential planning benchmark. All policies use epsilon .2. Seed pairing is imperfect because policy-dependent RNG consumption changes subsequent cues; future tests should pre-generate cue streams and separate action RNG. The eight-record window is heuristic, and no uncertainty intervals or held-out validation are yet available. See evidence/20261215-revision.md. Other historical numerical claims remain pending reproduction.
 
 ## Safety and limitations
 Finite episodes and bounded memory precede persistent operation. External latched emergency stop, OS-enforced isolation and target-machine verification are release gates. No unrestricted host access, network access or self-modification. Current component experiments do not establish integrated developmental intelligence.
@@ -30,3 +33,6 @@ Finite episodes and bounded memory precede persistent operation. External latche
 [1] Bellemare et al. (2016). Unifying Count-Based Exploration and Intrinsic Motivation. NeurIPS. https://arxiv.org/abs/1606.01868
 [2] Pathak et al. (2019). Self-Supervised Exploration via Disagreement. ICML. https://proceedings.mlr.press/v97/pathak19a.html
 [3] Tang et al. (2017). #Exploration: A Study of Count-Based Exploration for Deep Reinforcement Learning. NeurIPS. https://arxiv.org/abs/1611.04717
+
+[4] Watkins, C. J. C. H., & Dayan, P. (1992). Q-learning. Machine Learning, 8, 279–292. https://www.ece.uvic.ca/~bctill/papers/learning/Watkins_Dayan_1992.pdf
+[5] Sutton, R. S. (1990). Integrated Architectures for Learning, Planning, and Reacting Based on Approximating Dynamic Programming. ICML, 216–224. https://doi.org/10.1016/B978-1-55860-141-3.50030-4
