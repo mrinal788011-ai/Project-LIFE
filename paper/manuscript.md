@@ -13,6 +13,8 @@ Bellemare et al. (2016) extend count-based exploration using pseudo-counts deriv
 
 Watkins and Dayan (1992) establish convergence of tabular Q-learning under specified stationary Markov assumptions [4]. The revision benchmark instead uses immediate reward estimates in a changing contextual bandit; the convergence theorem does not apply. Sutton (1990) already integrates learning, planning and reactive execution in Dyna [5], including adaptation to changing environments. LIFE therefore cannot claim novelty merely from combining learning components.
 
+Garivier and Moulines (2011) analyze discounted and sliding-window upper-confidence policies for abruptly changing bandits [6]. Recency-based adaptation is thus established prior art. LIFE's cue-specific FIFO estimator is not sliding-window UCB: it lacks confidence bonuses and uses epsilon-greedy exploration. A future comparison should include contextual sliding-window UCB and discounted estimates, with identical pre-generated cue streams and repeated change points.
+
 ## Research questions
 1. Does need-gated novelty improve exploration at a matched survival rate?
 2. Does bounded episodic recall improve adaptation relative to value learning?
@@ -24,7 +26,7 @@ Use paired random seeds, frozen-policy held-out evaluation, random and learned b
 
 ## Results
 ### Knowledge revision: reproduced exploratory benchmark
-Exact source blob f50a8ad3dd574054ae6bf88e1b1f12e56f35ea3a executed with Python 3.13.5 on Linux x86_64 on 15 December 2026. Across 20 seeds, 200 decisions per mode, mean accuracy before change / immediately after / final 20 decisions was 84/6.5/79.25% for full-window recall, 84/10/83.25% for recent recall, and 84/6.25/57.75% for incremental value estimation. These reproduce the historical log. The baseline labeled q is a contextual bandit update, not a sequential planning benchmark. All policies use epsilon .2. Seed pairing is imperfect because policy-dependent RNG consumption changes subsequent cues; future tests should pre-generate cue streams and separate action RNG. The eight-record window is heuristic, and no uncertainty intervals or held-out validation are yet available. See evidence/20261215-revision.md. Other historical numerical claims remain pending reproduction.
+Exact source blob f50a8ad3dd574054ae6bf88e1b1f12e56f35ea3a executed with Python 3.13.5 on Linux x86_64 on 15 December 2026. Across 20 seeds, 200 decisions per mode, mean accuracy before change / immediately after / final 20 decisions was 84/6.5/79.25% for full-window recall, 84/10/83.25% for recent recall, and 84/6.25/57.75% for incremental value estimation. These reproduce the historical log. The baseline labeled q is a contextual bandit update, not a sequential planning benchmark. All policies use epsilon .2. Seed pairing is imperfect because policy-dependent RNG consumption changes subsequent cues; future tests should pre-generate cue streams and separate action RNG. The eight-record window is heuristic, and no uncertainty intervals or held-out validation are yet available. See evidence/20261215-revision.md. A second execution on 15 December 2026 independently checked the Git blob hash and reproduced all nine aggregate values; see evidence/20261215-revision-recheck.md. Other historical numerical claims remain pending reproduction.
 
 ## Safety and limitations
 Finite episodes and bounded memory precede persistent operation. External latched emergency stop, OS-enforced isolation and target-machine verification are release gates. No unrestricted host access, network access or self-modification. Current component experiments do not establish integrated developmental intelligence.
@@ -36,3 +38,5 @@ Finite episodes and bounded memory precede persistent operation. External latche
 
 [4] Watkins, C. J. C. H., & Dayan, P. (1992). Q-learning. Machine Learning, 8, 279–292. https://www.ece.uvic.ca/~bctill/papers/learning/Watkins_Dayan_1992.pdf
 [5] Sutton, R. S. (1990). Integrated Architectures for Learning, Planning, and Reacting Based on Approximating Dynamic Programming. ICML, 216–224. https://doi.org/10.1016/B978-1-55860-141-3.50030-4
+
+[6] Garivier, A., & Moulines, E. (2011). On Upper-Confidence Bound Policies for Switching Bandit Problems. Algorithmic Learning Theory, LNCS 6925, 174–188. https://doi.org/10.1007/978-3-642-24412-4_16
