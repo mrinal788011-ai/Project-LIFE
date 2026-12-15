@@ -1,0 +1,5 @@
+# LIFE: research and practical applications
+
+Approved direction: a scientific research platform and commercial adaptive AI ecosystem. Adam and Eve remain experimental subjects; reusable validated capabilities form LIFE Core. First practical target: a bounded adaptive NPC demonstration, followed by a proposed SDK for game engines and LIFE Studio observer/teaching interface.
+
+Every capability must have a research question, baseline, practical use case and acceptance test. Memory: persistent NPC relationships; adaptation: changing game tasks; curriculum: demonstration-based skill acquisition; communication: cooperative tasks. Compare against scripted and conventional learning baselines, measure latency, memory, learning efficiency and player-facing utility. Keep interfaces engine-neutral and CPU-first. Preserve emergency stop, isolation and reproducibility gates. No claims of consciousness, AGI, commercial readiness or novelty without evidence. Robotics, education and simulation are later opportunities, not current deliverables. Licensing, pricing and external release decisions remain open.
