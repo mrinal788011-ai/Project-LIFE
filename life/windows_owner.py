@@ -15,6 +15,10 @@ class BasicLimits(ctypes.Structure):
                 ("scheduling", w.DWORD)]
 
 
+class CpuRate(ctypes.Structure):
+    _fields_ = [("flags", w.DWORD), ("rate", w.DWORD)]
+
+
 class ExtendedLimits(ctypes.Structure):
     _fields_ = [("basic", BasicLimits), ("io_counters", ctypes.c_uint64 * 6),
                 ("process_memory", ctypes.c_size_t), ("job_memory", ctypes.c_size_t),
@@ -43,7 +47,12 @@ def run(command, *, supervised=False):
     limits.basic.flags = 0x2000 | 0x0008 | 0x0200  # Kill on close, active process and job memory limits.
     limits.job_memory = 256 * 1024 * 1024  # Aggregate committed bytes across all job members.
     limits.basic.processes = 3  # Dedicated owner, worker and one descendant.
-    if not configure(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)) or not assign(job, current()):
+    # Rate is in hundredths of one percent of available CPU capacity.
+    # Budget roughly half a logical processor across the job on a standalone host.
+    cpu = CpuRate(0x1 | 0x4, max(1, 5000 // (os.cpu_count() or 1)))
+    if not (configure(job, 9, ctypes.byref(limits), ctypes.sizeof(limits))
+            and configure(job, 15, ctypes.byref(cpu), ctypes.sizeof(cpu))
+            and assign(job, current())):
         error = ctypes.get_last_error()
         close(job)
         raise ctypes.WinError(error)

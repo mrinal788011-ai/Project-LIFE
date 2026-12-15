@@ -172,3 +172,22 @@ print('Released capacity reused')
             self.assertIsNotNone(control.worker.poll())
         finally:
             control.emergency_stop()
+
+    def test_cpu_budget_under_sustained_load(self):
+        probe = """
+import time
+start = time.perf_counter()
+cpu = time.process_time()
+while time.perf_counter() - start < 3:
+    pass
+print((time.process_time() - cpu) / (time.perf_counter() - start))
+"""
+        owner = Path(__file__).with_name("windows_owner.py")
+        for label, prefix in (("baseline", []), ("job", [sys.executable, owner])):
+            result = subprocess.run([*prefix, sys.executable, "-c", probe],
+                                    capture_output=True, text=True, timeout=15, check=True)
+            share = float(result.stdout)
+            print(f"CPU seconds per wall second ({label}): {share:.3f}")
+            self.assertGreater(share, 0)
+            if label == "job":
+                self.assertLess(share, 0.65)
