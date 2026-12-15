@@ -51,6 +51,12 @@ Analytical reference (not execution): under independent uniform resource placeme
 
 The development log logs/2026-12-15T1834Z-replay-rewards.md reports 1280 replay rows checked in 0.153 s. This is developer-reported replay fidelity, pending independent reproduction, not decision latency or evidence of improved utility. NPC acceptance should separately measure end-to-end p95 decision latency, peak memory, and utility on structurally different layouts with uncertain observations. No target hardware or safety validation is implied.
 
+
+### Reliability evaluation and verification coverage (15 December 2026 UTC)
+Source audit of life/eden_social_trial.py, blob e784a53b51ef2134cda67a5b8539844dcb49d5b3: the verified field is populated only when the receiver visits the claimed cell. With honest hazard messages the decoder deliberately visits the opposite cell, so those messages receive no verification label despite the two-cell constraint making their truth inferable. Missing labels are action-dependent; treating them as false or dropping them without reporting coverage can bias reliability estimates. The sent and delivered claim fields permit offline evaluator truth labels but must not be exposed as privileged information to a learning receiver. In the current trial, confidence is fixed at 1.0, not a calibrated prediction. No adaptive trust is demonstrated.
+
+For a future bounded NPC test, record prediction before action, verified outcome, verification mechanism (direct, inferred, or unavailable), and verification cost. Use the binary single-event Brier score mean((p-y)^2), adapted from Brier [14] (the original categorical sum has twice this value for binary outcomes). Report score on evaluator-known labels separately from agent-observed labels, verification coverage by claim type, and net task utility. Compare constant trust, cumulative Beta-Bernoulli estimation and discounted estimates with identical observation budgets and paired reliability-change schedules. Include an oracle only as a ceiling. Hold out structural layouts where visiting another cell does not necessarily verify the claim. Proposed metrics are not results. The replay log at logs/2026-12-15T1834Z-replay-rewards.md was re-read: 1280 rows and 0.153 s remain developer-reported, not independently reproduced. No new execution in this audit.
+
 ## Safety and limitations
 Finite episodes and bounded memory precede persistent operation. External latched emergency stop, OS-enforced isolation and target-machine verification are release gates. No unrestricted host access, network access or self-modification. Current component experiments do not establish integrated developmental intelligence.
 
@@ -74,3 +80,5 @@ Finite episodes and bounded memory precede persistent operation. External latche
 [12] Kottur, S., Moura, J., Lee, S., & Batra, D. (2017). Natural Language Does Not Emerge ‘Naturally’ in Multi-Agent Dialog. EMNLP, 2962–2967. https://doi.org/10.18653/v1/D17-1321
 
 [13] Foerster, J., Assael, I. A., de Freitas, N., & Whiteson, S. (2016). Learning to Communicate with Deep Multi-Agent Reinforcement Learning. Advances in Neural Information Processing Systems 29. https://proceedings.neurips.cc/paper/2016/hash/c7635bfd99248a2cdef8249ef7bfbef4-Abstract.html
+
+[14] Brier, G. W. (1950). Verification of Forecasts Expressed in Terms of Probability. Monthly Weather Review, 78(1), 1–3. https://doi.org/fp62r6 (publisher metadata verified 15 December 2026 UTC).
