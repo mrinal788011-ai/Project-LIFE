@@ -33,17 +33,20 @@ def trial(seed, mode, rounds=32):
         kind = "resource" if cell == resource else "hazard"
         beliefs[sender][cell] = (kind, "direct", tick)
         fallback = policies[receiver].randrange(2)
+        sent = None
         claim = None
         destination = fallback
         if mode != "silent":
             reported = kind if mode == "honest" else shuffled[tick]
-            claim = Claim(sender, cell, reported, tick)
+            sent = Claim(sender, cell, kind, tick)
+            claim = Claim(sender, cell, reported, tick, provenance="testimony")
             beliefs[receiver][cell] = (reported, "testimony", tick)
             destination = cell if beliefs[receiver][cell][0] == "resource" else 1 - cell
         success = destination == resource
         observed = "resource" if success else "hazard"
         beliefs[receiver][destination] = (observed, "direct", tick)
-        events.append(dict(tick=tick, receiver=receiver, claim=asdict(claim) if claim else None,
+        events.append(dict(tick=tick, receiver=receiver, sent=asdict(sent) if sent else None,
+                           claim=asdict(claim) if claim else None,
                            action=destination, observed=observed, success=success,
                            verified=observed == claim.kind if claim and destination == cell else None))
     return events
@@ -52,11 +55,12 @@ def trial(seed, mode, rounds=32):
 def replay(events):
     rows = []
     for event in events:
-        fields = [event[key] for key in ("tick", "receiver", "claim", "action", "observed", "verified")]
+        fields = [event["tick"], event["receiver"], event.get("sent", "unrecorded"),
+                  event["claim"], event["action"], event["observed"], event["verified"]]
         rows.append("<tr>" + "".join("<td>" + html.escape(json.dumps(v)) + "</td>" for v in fields) + "</tr>")
     return ("<!doctype html><meta charset=utf-8><title>EDEN social replay</title>"
             "<h1>EDEN social replay</h1><p>Finite two-cell trial · recorded events</p><table>"
-            "<tr><th>Tick<th>Receiver<th>Delivered claim<th>Destination<th>Direct observation<th>Claim verified"
+            "<tr><th>Tick<th>Receiver<th>Sent claim<th>Delivered claim<th>Destination<th>Direct observation<th>Claim verified"
             + "".join(rows) + "</table>")
 
 
