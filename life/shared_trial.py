@@ -1,0 +1,36 @@
+"""Bounded shared-world experiment, no persistence or external agent I/O."""
+import random
+from collections import defaultdict
+
+def run(seed=42, episodes=100):
+    if not 1 <= episodes <= 500:
+        raise ValueError("episodes out of bounds")
+    rng = [random.Random(seed), random.Random(seed+1)]
+    q = [defaultdict(lambda: [0.0]*4) for _ in rng]
+    moves = [(0,1),(1,0),(0,-1),(-1,0)]
+    totals = [[],[]]
+    for ep in range(episodes):
+        pos = [(0,0),(4,4)]
+        food = {(0,4),(4,0),(2,2)}
+        gathered = [0,0]
+        for t in range(40):
+            for i in (t%2,1-t%2):
+                state = (pos[i], tuple(sorted(food)))
+                a = rng[i].randrange(4) if rng[i].random()<.2 else rng[i].choice([j for j,v in enumerate(q[i][state]) if v==max(q[i][state])])
+                x,y = pos[i]; dx,dy = moves[a]
+                pos[i] = (max(0,min(4,x+dx)),max(0,min(4,y+dy)))
+                hit = pos[i] in food
+                if hit:
+                    food.remove(pos[i]); gathered[i]+=1
+                nxt = (pos[i],tuple(sorted(food)))
+                reward = 5 if hit else -.1
+                terminal = not food or t==39
+                q[i][state][a] += .3*(reward+(0 if terminal else .9*max(q[i][nxt]))-q[i][state][a])
+                if not food: break
+            if not food: break
+        assert sum(gathered)<=3
+        for i in range(2): totals[i].append(gathered[i])
+    return {name: {"early":sum(totals[i][:10]),"late":sum(totals[i][-10:]),"states":len(q[i])} for i,name in enumerate(("Adam","Eve"))}
+
+if __name__ == "__main__":
+    print(run())
