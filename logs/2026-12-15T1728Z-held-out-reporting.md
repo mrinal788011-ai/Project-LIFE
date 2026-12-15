@@ -1,0 +1,7 @@
+# Frozen reporting decisions | 2026-12-15 17:27:47 UTC
+
+[Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/4b5b2356fbc1452bb86d05b0a77e1131ad204536) · [Previous baseline](2026-12-15T1636Z-learned-reporting.md)
+
+Crossed 20 training seeds (200–219) with five evaluation worlds (300–304), 32 evaluation ticks per pair. Matched scripted baselines use exactly the same world and receiver fallback draws. Baseline observations repeat across training seeds. At cost 25, silent/always/learned totals were 186000/240000/223700; learned sent 2080 of 3200. At cost 75 totals were 186000/80000/172100; learned sent 400. Each sender's choice on every evaluation tick matched its independently recomputed training-world frozen choice. Equal seeds rejected. CLI HTML matched the renderer; phase and seed provenance are visible. Checks took 0.116 s locally.
+
+Reproduce a pair with python life/eden_social_trial.py --mode learned --seed 300 --training-seed 200 --message-cost 25. Five unique evaluation worlds limit inference. Standalone trial, scripted receivers, no physical energy units. Next integrate the frozen decision into finite-world telemetry, with restricted-worker and supervisor-loss verification still gating persistent release. Main Observatory integration pending.
