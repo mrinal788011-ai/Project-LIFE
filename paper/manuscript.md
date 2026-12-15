@@ -15,6 +15,8 @@ Watkins and Dayan (1992) establish convergence of tabular Q-learning under speci
 
 Garivier and Moulines (2011) analyze discounted and sliding-window upper-confidence policies for abruptly changing bandits [6]. Recency-based adaptation is thus established prior art. LIFE's cue-specific FIFO estimator is not sliding-window UCB: it lacks confidence bonuses and uses epsilon-greedy exploration. A future comparison should include contextual sliding-window UCB and discounted estimates, with identical pre-generated cue streams and repeated change points.
 
+Lazaridou, Peysakhovich and Baroni [11] learn a communication code in referential games. Kottur et al. [12] show that task success alone does not establish compositional or interpretable language. LIFE's current fixed symbolic testimony is therefore a control condition, not evidence of emergent language.
+
 ## Research questions
 1. Does need-gated novelty improve exploration at a matched survival rate?
 2. Does bounded episodic recall improve adaptation relative to value learning?
@@ -37,6 +39,11 @@ Exact source blob f50a8ad3dd574054ae6bf88e1b1f12e56f35ea3a executed with Python 
 ### Adaptive curiosity: reproduced exploratory benchmark
 On 15 December 2026 the exact source blob 745914b04c45688ee47ae66fc24001622f7388a3 reproduced all nine logged aggregates (20 seeds, 100 episodes per condition). No/constant/gated curiosity yielded survival 78.75/48.55/73.85% and mean episode coverage 6.8475/7.483/7.532 cells. Gated minus constant survival was +25.3 percentage points (approximate unadjusted 95% paired t interval +18.69 to +31.91); gated minus no curiosity was -4.9 points (-8.26 to -1.54). Coverage difference versus constant was +0.049 cells (-0.251 to +0.349), so superior exploration over constant curiosity is not established. Versus no curiosity coverage increased by 0.6845 cells (0.381 to 0.988). These post hoc intervals use seed-level means, not individual episodes as independent observations. Episode length confounds coverage; future frozen-policy tests should report fixed-budget and per-step metrics. See evidence/20261215-adaptive-recheck.md. The gate is heuristic and results are training-only.
 
+### Social testimony: source audit (15 December 2026)
+The inspected life/eden_social_trial.py blob ab2e004d3924242ce73d067ce7a9747b2844f5f3 gives the sender exact cell state and the receiver a fixed decoder; exactly one of two cells contains a resource. Honest messages therefore guarantee success by construction. No policy or trust update is learned. Historical numerical totals remain pending independent execution. Claude's audit also reports a transfer floor effect and an optimistic-initialization confound in the revision comparison; these are external reviewer findings pending independent reproduction, not new LIFE results. The reproduced revision aggregates above do not establish an advantage of recall over fairly initialized value learning.
+
+For the NPC demonstration, compare silent, unconditional testimony, adaptive reliability and scripted policies with identical observation budgets. Pre-generate sender reliability changes and resource streams; evaluate frozen policies on held-out layouts separately from online adaptation. Measure task success, post-change regret, verification cost, calibration, p95 decision latency and peak memory. Proposed engine-neutral interface: bounded observation and message input, action output, reset and checkpoint operations; stop remains external. Acceptance requires improvement over scripted and conventional baselines on a predeclared utility metric within a measured target-machine budget, with no invalid actions or safety-gate failures. Numerical thresholds remain undecided. No commercial readiness claim.
+
 ## Safety and limitations
 Finite episodes and bounded memory precede persistent operation. External latched emergency stop, OS-enforced isolation and target-machine verification are release gates. No unrestricted host access, network access or self-modification. Current component experiments do not establish integrated developmental intelligence.
 
@@ -55,3 +62,6 @@ Finite episodes and bounded memory precede persistent operation. External latche
 
 [9] Cobbe, K., Klimov, O., Hesse, C., Kim, T., & Schulman, J. (2019). Quantifying Generalization in Reinforcement Learning. ICML, PMLR 97, 1282–1289. https://proceedings.mlr.press/v97/cobbe19a.html
 [10] Cobbe, K., Hesse, C., Hilton, J., & Schulman, J. (2020). Leveraging Procedural Generation to Benchmark Reinforcement Learning. ICML, PMLR 119, 2048–2056. https://proceedings.mlr.press/v119/cobbe20a.html
+
+[11] Lazaridou, A., Peysakhovich, A., & Baroni, M. (2017). Multi-Agent Cooperation and the Emergence of (Natural) Language. ICLR. https://openreview.net/forum?id=Hk8N3Sclg
+[12] Kottur, S., Moura, J., Lee, S., & Batra, D. (2017). Natural Language Does Not Emerge ‘Naturally’ in Multi-Agent Dialog. EMNLP, 2962–2967. https://doi.org/10.18653/v1/D17-1321
