@@ -50,3 +50,33 @@ class OwnerLoss(unittest.TestCase):
                 owner.wait(timeout=5)
                 for handle in handles:
                     kernel.CloseHandle(handle)
+
+    def test_process_budget_denies_excess_and_reuses_released_slot(self):
+        probe = """
+import subprocess
+import sys
+
+command = [sys.executable, '-c', 'pass']
+for trial in range(5):
+    with subprocess.Popen([sys.executable, '-c', 'import sys; sys.stdin.read()'],
+                          stdin=subprocess.PIPE) as child:
+        try:
+            try:
+                extra = subprocess.run(command, timeout=3)
+            except OSError as error:
+                print('Denied', error.winerror)
+            else:
+                if extra.returncode == 0:
+                    raise AssertionError('Fourth process executed successfully')
+                print('Denied', extra.returncode)
+        finally:
+            child.communicate(timeout=3)
+    subprocess.run(command, timeout=3, check=True)
+print('Completed five deny/reuse cycles')
+"""
+        owner = Path(__file__).with_name("windows_owner.py")
+        result = subprocess.run([sys.executable, str(owner), sys.executable, "-c", probe],
+                                capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.count("Denied"), 5)
+        self.assertIn("Completed five deny/reuse cycles", result.stdout)
