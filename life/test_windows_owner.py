@@ -1,3 +1,4 @@
+import os
 import ctypes
 from ctypes import wintypes as w
 from pathlib import Path
@@ -10,6 +11,26 @@ import unittest
 
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
 class OwnerLoss(unittest.TestCase):
+    def test_supervised_payload_drops_parent_environment(self):
+        owner = Path(__file__).with_name("windows_owner.py")
+        env = dict(os.environ, LIFE_TEST_MARKER="present")
+        probe = ("import os; print(os.getenv('LIFE_TEST_MARKER', 'absent')); "
+                 "assert os.path.isdir(os.environ['SystemRoot'])")
+        for args, expected in [([], "present"), (["--supervised"], "absent")]:
+            with self.subTest(args=args):
+                with subprocess.Popen([sys.executable, str(owner), *args, sys.executable,
+                                       "-c", probe], env=env, stdin=subprocess.PIPE,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+                    try:
+                        proc.stdin.write(b"G")
+                        proc.stdin.flush()
+                        proc.wait(timeout=10)
+                        output, errors = proc.communicate()
+                    finally:
+                        proc.kill()
+                    self.assertEqual(proc.returncode, 0, errors)
+                    self.assertEqual(output.strip().decode(), expected)
+
     def test_abrupt_owner_loss_terminates_two_live_generations(self):
         self.check_tree_loss(False)
 
