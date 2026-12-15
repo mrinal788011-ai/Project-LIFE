@@ -1,3 +1,5 @@
+import json
+import socket
 import os
 import ctypes
 from ctypes import wintypes as w
@@ -11,6 +13,25 @@ import unittest
 
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
 class OwnerLoss(unittest.TestCase):
+    def test_confinement_probe_positive_control(self):
+        probe = Path(__file__).with_name("confinement_probe.py")
+        with tempfile.TemporaryDirectory() as directory, socket.socket() as listener:
+            root = Path(directory)
+            (root / "input").write_bytes(b"L")
+            listener.bind(("127.0.0.1", 0))
+            listener.listen(1)
+            listener.settimeout(2)
+            run = subprocess.run([sys.executable, "-I", str(probe), directory,
+                                  str(listener.getsockname()[1])], capture_output=True,
+                                 check=True, timeout=8)
+            self.assertEqual(json.loads(run.stdout), {"compute": 55, "read": "allowed",
+                                                      "write": "allowed", "loopback": "allowed"})
+            self.assertEqual((root / "output").read_bytes(), b"L")
+            peer, _ = listener.accept()
+            with peer:
+                peer.settimeout(2)
+                self.assertEqual(peer.recv(1), b"L")
+
     def test_supervised_payload_drops_parent_environment(self):
         owner = Path(__file__).with_name("windows_owner.py")
         env = dict(os.environ, LIFE_TEST_MARKER="present")
