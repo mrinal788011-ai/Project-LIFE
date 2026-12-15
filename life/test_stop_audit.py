@@ -23,3 +23,13 @@ class StopAudit(unittest.TestCase):
         worker.poll.return_value = 0
         self.assertEqual(supervisor.emergency_stop()["outcome"], "already stopped")
         self.assertTrue(supervisor.latched)
+
+    def test_recent_history_remains_ordered_after_rollover(self):
+        supervisor = Supervisor()
+        for _ in range(supervisor.AUDIT_CAPACITY + 7):
+            last = supervisor.emergency_stop()
+        self.assertTrue(supervisor.latched)
+        self.assertEqual(supervisor.audit_evicted, 7)
+        self.assertEqual([entry["sequence"] for entry in supervisor.audit],
+                         list(range(8, supervisor.AUDIT_CAPACITY + 8)))
+        self.assertIs(last, supervisor.audit[-1])

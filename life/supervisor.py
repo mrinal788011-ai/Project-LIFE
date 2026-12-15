@@ -8,12 +8,15 @@ import time
 from datetime import datetime, timezone
 
 class Supervisor:
+    AUDIT_CAPACITY = 1024
+
     def __init__(self):
         self._control = threading.Lock()
         self._job = None
         self.worker = None
         self.latched = True  # Every supervisor lifetime requires an operator reset.
         self.audit = []
+        self.audit_evicted = 0
 
     def _finish_job(self):
         if self._job is not None:
@@ -110,7 +113,11 @@ class Supervisor:
                     self.worker.stdin.close()
                 outcome = confirmed
             finally:
-                self.audit.append({'utc': datetime.now(timezone.utc).isoformat(),
+                if len(self.audit) >= self.AUDIT_CAPACITY:
+                    del self.audit[0]
+                    self.audit_evicted += 1
+                self.audit.append({'sequence': self.audit_evicted + len(self.audit) + 1,
+                                   'utc': datetime.now(timezone.utc).isoformat(),
                                    'outcome': outcome,
                                    'seconds': time.perf_counter()-start})
             return self.audit[-1]
