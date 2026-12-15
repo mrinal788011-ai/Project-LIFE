@@ -98,5 +98,7 @@ if __name__ == "__main__":
     parser.add_argument("--message-cost", type=int, choices=range(101), metavar="0..100",
                         default=0, help="points charged per message (success earns 100)")
     parser.add_argument("--training-seed", type=int, help="train learned senders in a separate world")
+    parser.add_argument("--format", choices=("html", "json"), default="html")
     args = parser.parse_args()
-    print(replay(trial(args.seed, args.mode, message_cost=args.message_cost, training_seed=args.training_seed)))
+    events = trial(args.seed, args.mode, message_cost=args.message_cost, training_seed=args.training_seed)
+    print(json.dumps({"schema": "eden.social.v1", "events": events}) if args.format == "json" else replay(events))
