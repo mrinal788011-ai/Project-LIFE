@@ -38,7 +38,8 @@ def run(command):
     if not job:
         raise ctypes.WinError(ctypes.get_last_error())
     limits = ExtendedLimits()
-    limits.basic.flags = 0x2000 | 0x0008  # KILL_ON_JOB_CLOSE | ACTIVE_PROCESS
+    limits.basic.flags = 0x2000 | 0x0008 | 0x0200  # Kill on close, active process and job memory limits.
+    limits.job_memory = 256 * 1024 * 1024  # Aggregate committed bytes across all job members.
     limits.basic.processes = 3  # Dedicated owner, worker and one descendant.
     if not configure(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)) or not assign(job, current()):
         error = ctypes.get_last_error()

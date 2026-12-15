@@ -80,3 +80,38 @@ print('Completed five deny/reuse cycles')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.count("Denied"), 5)
         self.assertIn("Completed five deny/reuse cycles", result.stdout)
+
+    def test_shared_memory_budget_recovers_after_child_exit(self):
+        # The worker and child can each afford 144 MiB alone. Their simultaneous
+        # allocations exceed the job limit even before interpreter overhead.
+        child_code = ("import sys; block = bytearray(144 << 20); "
+                      "print('allocated', flush=True); sys.stdin.read()")
+        worker_code = """
+import subprocess
+import sys
+
+with subprocess.Popen([sys.executable, '-c', sys.argv[1]], stdin=subprocess.PIPE,
+                      stdout=subprocess.PIPE, text=True) as child:
+    try:
+        if child.stdout.readline().strip() != 'allocated':
+            raise AssertionError('Child failed to allocate its share')
+        try:
+            block = bytearray(144 << 20)
+        except MemoryError:
+            print('Concurrent allocation denied')
+        else:
+            raise AssertionError('Concurrent allocation exceeded the job budget')
+    finally:
+        child.communicate(timeout=5)
+if child.returncode:
+    raise AssertionError(child.returncode)
+block = bytearray(144 << 20)
+print('Released capacity reused')
+"""
+        owner = Path(__file__).with_name("windows_owner.py")
+        result = subprocess.run([sys.executable, str(owner), sys.executable, "-c",
+                                 worker_code, child_code], capture_output=True,
+                                text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(),
+                         ["Concurrent allocation denied", "Released capacity reused"])
