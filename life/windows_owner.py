@@ -71,7 +71,9 @@ def run(command, *, supervised=False, receipt=None):
                 os._exit(125)
 
         threading.Thread(target=watch_supervisor, daemon=True).start()
-    with subprocess.Popen(command, stdin=subprocess.DEVNULL, close_fds=True) as worker:
+    worker_env = {"SystemRoot": os.environ["SystemRoot"]} if supervised else None
+    with subprocess.Popen(command, stdin=subprocess.DEVNULL, close_fds=True,
+                          env=worker_env) as worker:
         if receipt is not None:
             with open(receipt, "xb"):
                 pass
