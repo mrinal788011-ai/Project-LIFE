@@ -1,0 +1,68 @@
+"""Finite two-cell EDEN testimony trial. Run directly for an offline HTML replay."""
+import argparse
+from dataclasses import asdict, dataclass
+import html
+import json
+import random
+
+
+@dataclass(frozen=True)
+class Claim:
+    sender: str
+    cell: int
+    kind: str
+    tick: int
+    confidence: float = 1.0
+    provenance: str = "direct"
+
+
+def trial(seed, mode, rounds=32):
+    if mode not in ("silent", "honest", "shuffled") or not 1 <= rounds <= 64:
+        raise ValueError("invalid trial bounds")
+    world, adam, eve, noise = (random.Random(seed * 4 + i) for i in range(4))
+    policies = {"Adam": adam, "Eve": eve}
+    resources = [world.randrange(2) for _ in range(rounds)]
+    shuffled = ["resource" if i % 2 == target else "hazard" for i, target in enumerate(resources)]
+    noise.shuffle(shuffled)
+    beliefs = {"Adam": {}, "Eve": {}}
+    events = []
+    for tick in range(rounds):
+        sender, receiver = ("Adam", "Eve") if tick % 2 == 0 else ("Eve", "Adam")
+        cell = tick % 2
+        resource = resources[tick]
+        kind = "resource" if cell == resource else "hazard"
+        beliefs[sender][cell] = (kind, "direct", tick)
+        fallback = policies[receiver].randrange(2)
+        claim = None
+        destination = fallback
+        if mode != "silent":
+            reported = kind if mode == "honest" else shuffled[tick]
+            claim = Claim(sender, cell, reported, tick)
+            beliefs[receiver][cell] = (reported, "testimony", tick)
+            destination = cell if beliefs[receiver][cell][0] == "resource" else 1 - cell
+        success = destination == resource
+        observed = "resource" if success else "hazard"
+        beliefs[receiver][destination] = (observed, "direct", tick)
+        events.append(dict(tick=tick, receiver=receiver, claim=asdict(claim) if claim else None,
+                           action=destination, observed=observed, success=success,
+                           verified=observed == claim.kind if claim and destination == cell else None))
+    return events
+
+
+def replay(events):
+    rows = []
+    for event in events:
+        fields = [event[key] for key in ("tick", "receiver", "claim", "action", "observed", "verified")]
+        rows.append("<tr>" + "".join("<td>" + html.escape(json.dumps(v)) + "</td>" for v in fields) + "</tr>")
+    return ("<!doctype html><meta charset=utf-8><title>EDEN social replay</title>"
+            "<h1>EDEN social replay</h1><p>Finite two-cell trial · recorded events</p><table>"
+            "<tr><th>Tick<th>Receiver<th>Delivered claim<th>Destination<th>Direct observation<th>Claim verified"
+            + "".join(rows) + "</table>")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--mode", choices=("silent", "honest", "shuffled"), default="honest")
+    args = parser.parse_args()
+    print(replay(trial(args.seed, args.mode)))
