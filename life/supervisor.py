@@ -93,26 +93,25 @@ class Supervisor:
         start = time.perf_counter()
         with self._control:
             self.latched = True
-            outcome = 'already stopped'
+            outcome = 'unconfirmed'
             try:
+                confirmed = 'already stopped'
                 if self.worker and self.worker.poll() is None:
                     self.worker.terminate()
                     try:
                         self.worker.wait(timeout=.25)
-                        outcome = 'terminated'
+                        confirmed = 'terminated'
                     except subprocess.TimeoutExpired:
                         self.worker.kill()
                         self.worker.wait(timeout=1.5)
-                        outcome = 'killed'
-                outcome_before_drain = outcome
-                outcome = "unconfirmed"
+                        confirmed = 'killed'
                 self._finish_job()
-                outcome = outcome_before_drain
-            finally:
-                if self.worker and self.worker.stdin and self.worker.poll() is not None:
+                if self.worker and self.worker.stdin:
                     self.worker.stdin.close()
+                outcome = confirmed
+            finally:
                 self.audit.append({'utc': datetime.now(timezone.utc).isoformat(),
-                                   'outcome': outcome if not self.worker or self.worker.poll() is not None else 'unconfirmed',
+                                   'outcome': outcome,
                                    'seconds': time.perf_counter()-start})
             return self.audit[-1]
 
