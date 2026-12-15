@@ -20,7 +20,7 @@ def trial(seed, mode, rounds=32, *, message_cost=0):
     """Score a successful choice at 100 points and charge each sent message once."""
     if type(message_cost) is not int or not 0 <= message_cost <= 100:
         raise ValueError("message_cost must be an integer from 0 through 100")
-    if mode not in ("silent", "honest", "shuffled") or not 1 <= rounds <= 64:
+    if mode not in ("silent", "honest", "shuffled", "resource-only") or not 1 <= rounds <= 64:
         raise ValueError("invalid trial bounds")
     world, adam, eve, noise = (random.Random(seed * 4 + i) for i in range(4))
     policies = {"Adam": adam, "Eve": eve}
@@ -39,8 +39,8 @@ def trial(seed, mode, rounds=32, *, message_cost=0):
         sent = None
         claim = None
         destination = fallback
-        if mode != "silent":
-            reported = kind if mode == "honest" else shuffled[tick]
+        if mode in ("honest", "shuffled") or (mode == "resource-only" and kind == "resource"):
+            reported = shuffled[tick] if mode == "shuffled" else kind
             sent = Claim(sender, cell, kind, tick)
             claim = Claim(sender, cell, reported, tick, provenance="testimony")
             beliefs[receiver][cell] = (reported, "testimony", tick)
@@ -49,7 +49,7 @@ def trial(seed, mode, rounds=32, *, message_cost=0):
         observed = "resource" if success else "hazard"
         beliefs[receiver][destination] = (observed, "direct", tick)
         cost = message_cost if sent else 0
-        events.append(dict(tick=tick, receiver=receiver, sent=asdict(sent) if sent else None,
+        events.append(dict(mode=mode, tick=tick, receiver=receiver, sent=asdict(sent) if sent else None,
                            claim=asdict(claim) if claim else None,
                            action=destination, observed=observed, success=success,
                            message_cost=cost, net_points=100 * int(success) - cost,
@@ -60,20 +60,20 @@ def trial(seed, mode, rounds=32, *, message_cost=0):
 def replay(events):
     rows = []
     for event in events:
-        fields = [event["tick"], event["receiver"], event.get("sent", "unrecorded"),
+        fields = [event.get("mode", "unrecorded"), event["tick"], event["receiver"], event.get("sent", "unrecorded"),
                   event["claim"], event["action"], event["observed"], event["verified"],
                   event.get("message_cost", "unrecorded"), event.get("net_points", "unrecorded")]
         rows.append("<tr>" + "".join("<td>" + html.escape(json.dumps(v)) + "</td>" for v in fields) + "</tr>")
     return ("<!doctype html><meta charset=utf-8><title>EDEN social replay</title>"
             "<h1>EDEN social replay</h1><p>Finite two-cell trial · recorded events</p><table>"
-            "<tr><th>Tick<th>Receiver<th>Sent claim<th>Delivered claim<th>Destination<th>Direct observation<th>Claim verified<th>Message cost<th>Net points"
+            "<tr><th>Channel policy<th>Tick<th>Receiver<th>Sent claim<th>Delivered claim<th>Destination<th>Direct observation<th>Claim verified<th>Message cost<th>Net points"
             + "".join(rows) + "</table>")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--mode", choices=("silent", "honest", "shuffled"), default="honest")
+    parser.add_argument("--mode", choices=("silent", "honest", "shuffled", "resource-only"), default="honest")
     parser.add_argument("--message-cost", type=int, choices=range(101), metavar="0..100",
                         default=0, help="points charged per message (success earns 100)")
     args = parser.parse_args()
