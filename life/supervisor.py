@@ -61,14 +61,14 @@ class Supervisor:
         if receipt_dir is not None:
             # Wait outside the control lock so an emergency stop can interrupt startup.
             try:
-                deadline = time.monotonic() + 2
+                deadline = time.perf_counter() + 2
                 while not receipt.is_file():
                     code = launched.poll()
                     if code is not None:
                         if receipt.is_file():
                             break
                         raise OSError(f"Worker startup failed (owner exit {code})")
-                    if time.monotonic() >= deadline:
+                    if time.perf_counter() >= deadline:
                         raise TimeoutError("Worker launch acknowledgment timed out")
                     time.sleep(0.005)
                 with self._control:
@@ -80,6 +80,7 @@ class Supervisor:
                         self.latched = True
                         launched.stdin.close()
                         self._finish_job()
+                        launched.wait(timeout=1.5)
                 raise
             finally:
                 receipt_dir.cleanup()
