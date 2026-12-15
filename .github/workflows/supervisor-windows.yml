@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'life/windows_owner.py'
+      - 'life/windows_drain.py'
       - 'life/test_windows_owner.py'
       - 'life/supervisor.py'
       - 'life/test_control_race.py'

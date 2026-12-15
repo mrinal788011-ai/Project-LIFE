@@ -9,15 +9,27 @@ from datetime import datetime, timezone
 class Supervisor:
     def __init__(self):
         self._control = threading.Lock()
+        self._job = None
         self.worker = None
         self.latched = True  # Every supervisor lifetime requires an operator reset.
         self.audit = []
+
+    def _finish_job(self):
+        if self._job is not None:
+            self._job.drain()
+            self._job.close()
+            self._job = None
 
     def start(self, command):
         with self._control:
             if self.latched or (self.worker and self.worker.poll() is None):
                 raise RuntimeError('Start blocked')
             if sys.platform == "win32":
+                if __package__:
+                    from .windows_drain import DrainJob
+                else:
+                    from windows_drain import DrainJob
+                self._finish_job()
                 if self.worker is not None:
                     self.worker.stdin.close()
                 owner = Path(__file__).with_name("windows_owner.py")
@@ -25,10 +37,11 @@ class Supervisor:
                     arguments = ["--supervised-string", command]
                 else:
                     arguments = ["--supervised", *command]
-                self.worker = subprocess.Popen([sys.executable, "-I", owner, *arguments],
+                self.worker = subprocess.Popen([sys.executable, "-I", owner, "--outer-job", *arguments],
                                                stdin=subprocess.PIPE, close_fds=True)
                 try:
-                    self.worker.stdin.write(b"G")
+                    self._job = DrainJob(self.worker.pid)
+                    self.worker.stdin.write(b"AG")
                     self.worker.stdin.flush()
                 except OSError:
                     self.latched = True
@@ -52,6 +65,10 @@ class Supervisor:
                         self.worker.kill()
                         self.worker.wait(timeout=1.5)
                         outcome = 'killed'
+                outcome_before_drain = outcome
+                outcome = "unconfirmed"
+                self._finish_job()
+                outcome = outcome_before_drain
             finally:
                 if self.worker and self.worker.stdin and self.worker.poll() is not None:
                     self.worker.stdin.close()
@@ -64,5 +81,6 @@ class Supervisor:
         with self._control:
             if self.worker and self.worker.poll() is None:
                 raise RuntimeError('Worker still running')
+            self._finish_job()
             self.latched = False
 

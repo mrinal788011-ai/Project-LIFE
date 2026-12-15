@@ -69,6 +69,10 @@ if __name__ == "__main__":
     if sys.platform != "win32" or len(sys.argv) < 2:
         sys.exit("Usage on Windows: python windows_owner.py PROGRAM [ARG ...]")
     command = sys.argv[1:]
+    if command[:1] == ["--outer-job"]:
+        if os.read(sys.stdin.fileno(), 1) != b"A":
+            sys.exit(125)
+        command = command[1:]
     if command[0] in ("--supervised", "--supervised-string"):
         command = command[1] if command[0] == "--supervised-string" else command[1:]
         # Leave without racing interpreter finalization against the pipe reader.

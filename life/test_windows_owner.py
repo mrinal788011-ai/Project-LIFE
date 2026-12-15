@@ -140,3 +140,35 @@ print('Released capacity reused')
                                             input=token, timeout=5)
                     self.assertEqual(result.returncode, 125)
                     self.assertFalse(marker.exists())
+
+    def test_reset_retains_latch_when_drain_fails(self):
+        from supervisor import Supervisor
+        from unittest.mock import Mock
+
+        control = Supervisor()
+        control._job = Mock()
+        control._job.drain.side_effect = TimeoutError("process still active")
+        with self.assertRaises(TimeoutError):
+            control.reset()
+        self.assertTrue(control.latched)
+        control._job.close.assert_not_called()
+        control._job.drain.side_effect = None
+        control.reset()
+        self.assertFalse(control.latched)
+
+    def test_stop_confirms_job_empty_before_reset(self):
+        from supervisor import Supervisor
+
+        control = Supervisor()
+        control.reset()
+        control.start([sys.executable, "-c", "import time; time.sleep(5)"])
+        try:
+            self.assertGreaterEqual(control._job.active(), 1)
+            result = control.emergency_stop()
+            self.assertIn(result["outcome"], ("terminated", "killed"))
+            self.assertIsNone(control._job)
+            self.assertTrue(control.latched)
+            control.reset()
+            self.assertIsNotNone(control.worker.poll())
+        finally:
+            control.emergency_stop()
