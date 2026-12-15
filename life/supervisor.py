@@ -46,7 +46,7 @@ class Supervisor:
                                                     str(receipt), *arguments],
                                                    stdin=subprocess.PIPE, close_fds=True)
                     launched = self.worker
-                    self._job = DrainJob(self.worker.pid)
+                    self._job = launch_job = DrainJob(self.worker.pid)
                     self.worker.stdin.write(b"AG")
                     self.worker.stdin.flush()
                 except OSError:
@@ -71,9 +71,12 @@ class Supervisor:
                     if time.monotonic() >= deadline:
                         raise TimeoutError("Worker launch acknowledgment timed out")
                     time.sleep(0.005)
+                with self._control:
+                    if self._job is not launch_job or self.latched:
+                        raise OSError("Worker startup failed (launch canceled)")
             except OSError:
                 with self._control:
-                    if self.worker is launched:
+                    if self._job is launch_job:
                         self.latched = True
                         launched.stdin.close()
                         self._finish_job()

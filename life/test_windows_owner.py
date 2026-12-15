@@ -208,3 +208,59 @@ print((time.process_time() - cpu) / (time.perf_counter() - start))
         control.start([sys.executable, "-c", "pass"])
         self.assertEqual(control.worker.wait(timeout=5), 0)
         control.emergency_stop()
+
+    def test_receipt_timeout_drains_worker(self):
+        from supervisor import Supervisor
+        from unittest.mock import patch
+
+        control = Supervisor()
+        control.reset()
+        try:
+            start = time.perf_counter()
+            with patch.object(Path, "is_file", return_value=False):
+                with self.assertRaisesRegex(TimeoutError, "acknowledgment timed out"):
+                    control.start([sys.executable, "-c", "import time; time.sleep(15)"])
+            print(f"Hidden receipt to timeout and drain: {time.perf_counter()-start:.3f}s")
+            self.assertTrue(control.latched)
+            self.assertIsNone(control._job)
+            self.assertIsNotNone(control.worker.poll())
+        finally:
+            control.emergency_stop()
+
+    def test_delayed_success_cannot_validate_superseded_launch(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from unittest.mock import patch
+        from supervisor import Supervisor
+
+        control = Supervisor()
+        control.reset()
+        observed, release = Event(), Event()
+        is_file = Path.is_file
+
+        def delay_first_receipt(path):
+            exists = is_file(path)
+            if exists and not observed.is_set():
+                observed.set()
+                if not release.wait(8):
+                    raise AssertionError("Test did not release first receipt")
+            return exists
+
+        command = [sys.executable, "-c", "import time; time.sleep(15)"]
+        with patch.object(Path, "is_file", delay_first_receipt), ThreadPoolExecutor(1) as pool:
+            first = pool.submit(control.start, command)
+            try:
+                self.assertTrue(observed.wait(5))
+                control.emergency_stop()
+                control.reset()
+                control.start(command)
+                replacement = control.worker
+                release.set()
+                with self.assertRaisesRegex(OSError, "launch canceled"):
+                    first.result(timeout=3)
+                self.assertIs(control.worker, replacement)
+                self.assertIsNone(replacement.poll())
+                self.assertFalse(control.latched)
+            finally:
+                release.set()
+                control.emergency_stop()
