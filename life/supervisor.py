@@ -56,7 +56,11 @@ class Supervisor:
                         self.worker.stdin.close()
                     raise
             else:
-                self.worker = subprocess.Popen(command, stdin=subprocess.DEVNULL)
+                try:
+                    self.worker = subprocess.Popen(command, stdin=subprocess.DEVNULL)
+                except (OSError, ValueError, TypeError, IndexError):
+                    self.latched = True
+                    raise
 
         if receipt_dir is not None:
             # Wait outside the control lock so an emergency stop can interrupt startup.
