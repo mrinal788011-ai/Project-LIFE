@@ -50,9 +50,11 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None):
         destination = fallback
         phase = "scripted"
         send = mode in ("honest", "shuffled") or (mode == "resource-only" and kind == "resource")
+        prior_rewards = None
         if mode == "learned":
             phase = "training" if training_seed is None and tick < 16 else "evaluation"
             silent_score, send_score = totals[sender]
+            prior_rewards = {"silent": silent_score, "send": send_score}
             send = bool((tick // 2) % 2) if phase == "training" else send_score > silent_score
         if send:
             reported = shuffled[tick] if mode == "shuffled" else kind
@@ -67,7 +69,7 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None):
         net_points = 100 * int(success) - cost
         if phase == "training":
             totals[sender][int(send)] += net_points
-        events.append(dict(training_seed=training_seed, world_seed=seed, phase=phase, mode=mode, tick=tick, receiver=receiver, sent=asdict(sent) if sent else None,
+        events.append(dict(sender=sender, prior_rewards=prior_rewards, training_seed=training_seed, world_seed=seed, phase=phase, mode=mode, tick=tick, receiver=receiver, sent=asdict(sent) if sent else None,
                            claim=asdict(claim) if claim else None,
                            action=destination, observed=observed, success=success,
                            message_cost=cost, net_points=net_points,
@@ -78,13 +80,14 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None):
 def replay(events):
     rows = []
     for event in events:
-        fields = [event.get("world_seed", "unrecorded"), event.get("training_seed"), event.get("phase", "unrecorded"), event.get("mode", "unrecorded"), event["tick"], event["receiver"], event.get("sent", "unrecorded"),
+        fields = [event.get("world_seed", "unrecorded"), event.get("training_seed"), event.get("phase", "unrecorded"), event.get("mode", "unrecorded"), event["tick"], event.get("sender", "unrecorded"),
+                  event.get("prior_rewards", "unrecorded"), event["receiver"], event.get("sent", "unrecorded"),
                   event["claim"], event["action"], event["observed"], event["verified"],
                   event.get("message_cost", "unrecorded"), event.get("net_points", "unrecorded")]
         rows.append("<tr>" + "".join("<td>" + html.escape(json.dumps(v)) + "</td>" for v in fields) + "</tr>")
     return ("<!doctype html><meta charset=utf-8><title>EDEN social replay</title>"
             "<h1>EDEN social replay</h1><p>Finite two-cell trial · recorded events</p><table>"
-            "<tr><th>World seed<th>Separate training seed<th>Decision phase<th>Channel policy<th>Tick<th>Receiver<th>Sent claim<th>Delivered claim<th>Destination<th>Direct observation<th>Claim verified<th>Message cost<th>Net points"
+            "<tr><th>World seed<th>Separate training seed<th>Decision phase<th>Channel policy<th>Tick<th>Sender<th>Prior total rewards<th>Receiver<th>Sent claim<th>Delivered claim<th>Destination<th>Direct observation<th>Claim verified<th>Message cost<th>Net points"
             + "".join(rows) + "</table>")
 
 
