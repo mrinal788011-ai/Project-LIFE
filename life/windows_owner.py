@@ -61,10 +61,12 @@ if __name__ == "__main__":
         # if it never gets to run cleanup. The worker receives DEVNULL instead.
         def watch_supervisor():
             try:
-                sys.stdin.buffer.read(1)
+                os.read(sys.stdin.fileno(), 1)
             finally:
                 os._exit(125)
 
         threading.Thread(target=watch_supervisor, daemon=True).start()
         command = command[1] if command[0] == "--supervised-string" else command[1:]
+        # Leave without racing interpreter finalization against the pipe reader.
+        os._exit(run(command))
     sys.exit(run(command))
