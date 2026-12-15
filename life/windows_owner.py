@@ -1,6 +1,8 @@
 """Run a trusted command in a dedicated Windows owner process and lifetime job."""
 import ctypes
 from ctypes import wintypes as w
+import os
+import threading
 import subprocess
 import sys
 
@@ -53,4 +55,16 @@ def run(command):
 if __name__ == "__main__":
     if sys.platform != "win32" or len(sys.argv) < 2:
         sys.exit("Usage on Windows: python windows_owner.py PROGRAM [ARG ...]")
-    sys.exit(run(sys.argv[1:]))
+    command = sys.argv[1:]
+    if command[0] in ("--supervised", "--supervised-string"):
+        # The supervisor owns the only writer. Its death closes the pipe even
+        # if it never gets to run cleanup. The worker receives DEVNULL instead.
+        def watch_supervisor():
+            try:
+                sys.stdin.buffer.read(1)
+            finally:
+                os._exit(125)
+
+        threading.Thread(target=watch_supervisor, daemon=True).start()
+        command = command[1] if command[0] == "--supervised-string" else command[1:]
+    sys.exit(run(command))

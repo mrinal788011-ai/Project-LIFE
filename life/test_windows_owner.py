@@ -11,6 +11,12 @@ import unittest
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
 class OwnerLoss(unittest.TestCase):
     def test_abrupt_owner_loss_terminates_two_live_generations(self):
+        self.check_tree_loss(False)
+
+    def test_supervisor_crash_terminates_two_live_generations(self):
+        self.check_tree_loss(True)
+
+    def check_tree_loss(self, via_supervisor):
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel.OpenProcess.argtypes = [w.DWORD, w.BOOL, w.DWORD]
         kernel.OpenProcess.restype = w.HANDLE
@@ -23,8 +29,14 @@ class OwnerLoss(unittest.TestCase):
                   "pathlib.Path(sys.argv[1]).write_text(f'{os.getpid()} {p.pid}'); time.sleep(20)")
         with tempfile.TemporaryDirectory() as directory:
             ready = Path(directory) / "pids"
-            owner = subprocess.Popen([sys.executable, str(Path(__file__).with_name("windows_owner.py")),
-                                      sys.executable, "-c", worker, str(ready), child])
+            command = [sys.executable, "-c", worker, str(ready), child]
+            if via_supervisor:
+                controller = ("from supervisor import Supervisor; import sys, time; "
+                              "s = Supervisor(); s.reset(); s.start(sys.argv[1:]); time.sleep(20)")
+                prefix = [sys.executable, "-c", controller]
+            else:
+                prefix = [sys.executable, str(Path(__file__).with_name("windows_owner.py"))]
+            owner = subprocess.Popen(prefix + command, cwd=Path(__file__).resolve().parent)
             handles = []
             try:
                 deadline = time.monotonic() + 8
@@ -44,7 +56,7 @@ class OwnerLoss(unittest.TestCase):
                     self.assertEqual(kernel.WaitForSingleObject(handle, 2000), 0)
                 elapsed = time.perf_counter() - start
                 self.assertLess(elapsed, 2)
-                print(f"Owner kill to both confirmed exits: {elapsed*1000:.3f} ms")
+                print(f"via_supervisor={via_supervisor} kill to both confirmed exits: {elapsed*1000:.3f} ms")
             finally:
                 owner.kill()
                 owner.wait(timeout=5)
