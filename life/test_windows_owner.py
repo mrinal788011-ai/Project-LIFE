@@ -127,3 +127,16 @@ print('Released capacity reused')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(),
                          ["Concurrent allocation denied", "Released capacity reused"])
+
+    def test_missing_launch_grant_never_runs_payload(self):
+        owner = Path(__file__).with_name("windows_owner.py")
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / "payload-started"
+            payload = "import pathlib, sys; pathlib.Path(sys.argv[1]).touch()"
+            for token in (b"", b"X"):
+                with self.subTest(token=token):
+                    result = subprocess.run([sys.executable, owner, "--supervised",
+                                             sys.executable, "-c", payload, marker],
+                                            input=token, timeout=5)
+                    self.assertEqual(result.returncode, 125)
+                    self.assertFalse(marker.exists())

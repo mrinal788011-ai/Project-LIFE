@@ -21,7 +21,7 @@ class ExtendedLimits(ctypes.Structure):
                 ("peak_process_memory", ctypes.c_size_t), ("peak_job_memory", ctypes.c_size_t)]
 
 
-def run(command):
+def run(command, *, supervised=False):
     # Only call in a dedicated owner process. Its exit closes the last job handle.
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
 
@@ -49,14 +49,10 @@ def run(command):
         raise ctypes.WinError(error)
     # Null security attributes create a non-inheritable handle. Workers inherit
     # job membership automatically, without receiving that handle.
-    return subprocess.call(command, stdin=subprocess.DEVNULL, close_fds=True)
-
-
-if __name__ == "__main__":
-    if sys.platform != "win32" or len(sys.argv) < 2:
-        sys.exit("Usage on Windows: python windows_owner.py PROGRAM [ARG ...]")
-    command = sys.argv[1:]
-    if command[0] in ("--supervised", "--supervised-string"):
+    if supervised:
+        # Require an explicit launch grant after containment is installed.
+        if os.read(sys.stdin.fileno(), 1) != b"G":
+            return 125
         # The supervisor owns the only writer. Its death closes the pipe even
         # if it never gets to run cleanup. The worker receives DEVNULL instead.
         def watch_supervisor():
@@ -66,7 +62,15 @@ if __name__ == "__main__":
                 os._exit(125)
 
         threading.Thread(target=watch_supervisor, daemon=True).start()
+    return subprocess.call(command, stdin=subprocess.DEVNULL, close_fds=True)
+
+
+if __name__ == "__main__":
+    if sys.platform != "win32" or len(sys.argv) < 2:
+        sys.exit("Usage on Windows: python windows_owner.py PROGRAM [ARG ...]")
+    command = sys.argv[1:]
+    if command[0] in ("--supervised", "--supervised-string"):
         command = command[1] if command[0] == "--supervised-string" else command[1:]
         # Leave without racing interpreter finalization against the pipe reader.
-        os._exit(run(command))
+        os._exit(run(command, supervised=True))
     sys.exit(run(command))

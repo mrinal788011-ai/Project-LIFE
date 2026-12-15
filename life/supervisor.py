@@ -27,6 +27,13 @@ class Supervisor:
                     arguments = ["--supervised", *command]
                 self.worker = subprocess.Popen([sys.executable, "-I", owner, *arguments],
                                                stdin=subprocess.PIPE, close_fds=True)
+                try:
+                    self.worker.stdin.write(b"G")
+                    self.worker.stdin.flush()
+                except OSError:
+                    self.latched = True
+                    self.worker.stdin.close()
+                    raise
             else:
                 self.worker = subprocess.Popen(command, stdin=subprocess.DEVNULL)
 
