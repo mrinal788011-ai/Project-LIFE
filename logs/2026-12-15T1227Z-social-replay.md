@@ -1,0 +1,7 @@
+# Finite social baseline | 2026-12-15 12:28:11 UTC
+
+[Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/eb8b7e71667cb88885bfd3aad263bf2c54d3d04c) · [Acceptance scope](../docs/EDEN_SOCIAL_LEARNING.md)
+
+On CPU, ran 32 ticks for each seed 100–119 in each condition. Successful resource choices: silent 321/640, truthful 640/640, shuffled 330/640. The shuffled condition produced 155 directly contradicted messages at visited reported cells. All three conditions use the same layouts and alternating sender roles. Scripted agents know exactly one cell contains a resource. The shuffled control permutes labels across the trial. No training occurred.
+
+Ran python life/eden_social_trial.py and compared stdout exactly with replay(trial(0,"honest")) plus newline. Passed. Redirect stdout to a local HTML file to inspect actual events. Browser rendering, main Observatory ingestion, checkpoint continuity and communication energy costs remain untested or unimplemented. This standalone baseline uses no network. Next connect the same bounded records to the finite integrated world and compare learning against the scripted rule. Windows restricted-worker validation remains a separate release blocker.
