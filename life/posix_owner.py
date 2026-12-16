@@ -22,14 +22,12 @@ def run(command, status_fd=None, ready_fd=None):
     if status_fd is not None:
         guard = subprocess.Popen([sys.executable, "-I", __file__, "--watch-owner", str(os.getpid())],
                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, close_fds=True, bufsize=0)
-        try:
-            if not select.select([guard.stdout], [], [], 1)[0] or guard.stdout.read(1) != b"R":
-                guard.kill()
-                guard.wait(timeout=1)
-                guard.stdin.close()
-                return 126
-        finally:
+        if not select.select([guard.stdout], [], [], 1)[0] or guard.stdout.read(1) != b"R":
+            guard.kill()
+            guard.wait(timeout=1)
+            guard.stdin.close()
             guard.stdout.close()
+            return 126
     try:
         worker = subprocess.Popen(command, stdin=subprocess.DEVNULL, close_fds=True)
     except OSError as error:
@@ -49,9 +47,14 @@ def run(command, status_fd=None, ready_fd=None):
             raise
         finally:
             os.close(ready_fd)
+    watched = [0] if guard is None else [0, guard.stdout]
     while True:
-        ready, _, _ = select.select([0], [], [], 0.05)
-        if ready:
+        ready, _, _ = select.select(watched, [], [], 0.05)
+        if guard is not None and guard.stdout in ready:
+            # EOF or unexpected output means guard coverage is uncertain.
+            # Leave the status pipe empty so the controller refuses reuse.
+            os.killpg(0, signal.SIGKILL)
+        if 0 in ready:
             # Signal our own live group, never a stored numeric group ID.
             try:
                 if status_fd is not None:
