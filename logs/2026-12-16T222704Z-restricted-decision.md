@@ -1,0 +1,7 @@
+# Restricted EDEN decision | 2026-12-16 22:27:04 UTC
+
+[Implementation and regression](https://github.com/mrinal788011-ai/Project-LIFE/commit/a846e438348059203b23279bc90374a706e85aa0) · [Python resource limits](https://docs.python.org/3/library/resource.html) · [Prior matched denial controls](https://github.com/mrinal788011-ai/Project-LIFE/commit/7413659e06d1017ab64500fcd841d1de847c082f)
+
+A trusted caller explicitly arms the existing supervisor. Four valid cell/report combinations map to two output actions via exit status. After interpreter startup the worker clears its environment, closes standard streams, caps CPU at one second and address space at 64 MiB, and loads the existing syscall filter before computing a scripted response. This adapter assumes one launch caller per supervisor.
+
+Sixteen supervised decisions from seed 17 matched the existing honest EDEN trial across all four inputs. End-to-end median 175.62 ms and maximum 240.43 ms including fresh processes on this runner. Saved regression independently checked eight decisions plus refusal before reset and after stop (1.396 s). Matched file and network control regression passed (0.280 s). Limits were configured, not stress-tested. No learning claim. Next test bounded multi-decision batches to amortize startup, limit enforcement and cancellation. Windows access denial and integrated isolation remain release gates; persistent release blocked.
