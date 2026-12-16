@@ -25,11 +25,17 @@ class Supervisor:
             self._job.close()
             self._job = None
 
+    def _require_known_exit(self):
+        if getattr(self.worker, "exit_unconfirmed", False):
+            self.latched = True
+            raise RuntimeError("Owner exit unconfirmed")
+
     def start(self, command):
         receipt_dir = None
         with self._control:
             if self.latched or (self.worker and self.worker.poll() is None):
                 raise RuntimeError('Start blocked')
+            self._require_known_exit()
             if sys.platform == "win32":
                 if __package__:
                     from .windows_drain import DrainJob
@@ -138,7 +144,7 @@ class Supervisor:
                 self._finish_job()
                 if self.worker and self.worker.stdin:
                     self.worker.stdin.close()
-                outcome = confirmed
+                outcome = 'unconfirmed' if getattr(self.worker, 'exit_unconfirmed', False) else confirmed
             finally:
                 if len(self.audit) >= self.AUDIT_CAPACITY:
                     del self.audit[0]
@@ -154,5 +160,6 @@ class Supervisor:
             if self.worker and self.worker.poll() is None:
                 raise RuntimeError('Worker still running')
             self._finish_job()
+            self._require_known_exit()
             self.latched = False
 

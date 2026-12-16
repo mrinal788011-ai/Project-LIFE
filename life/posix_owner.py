@@ -36,7 +36,11 @@ def run(command, status_fd=None, ready_fd=None):
         ready, _, _ = select.select([0], [], [], 0.05)
         if ready:
             # Signal our own live group, never a stored numeric group ID.
-            os.killpg(0, signal.SIGKILL)
+            try:
+                if status_fd is not None:
+                    os.write(status_fd, b"ST")
+            finally:
+                os.killpg(0, signal.SIGKILL)
         status = worker.poll()
         if status is not None:
             code = status if status >= 0 else 128 - status

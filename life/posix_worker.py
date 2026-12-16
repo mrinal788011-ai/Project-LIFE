@@ -32,6 +32,7 @@ class OwnedWorker:
         os.close(status_writer)
         self.stdin = self.process.stdin
         self.pid = self.process.pid
+        self.exit_unconfirmed = False
         self.returncode = None
         self._lock = threading.Lock()
 
@@ -52,10 +53,14 @@ class OwnedWorker:
             return None
         with self._lock:
             if self.returncode is None:
-                report = self.status.read(1)
+                report = self.status.read(2)
                 self.status.close()
                 self.stdin.close()
-                self.returncode = report[0] if report and code == -signal.SIGKILL else code
+                worker_exit = len(report) == 1 and code == -signal.SIGKILL
+                owner_stop = report == b"ST" and code == -signal.SIGKILL
+                launch_refused = not report and code in (125, 126, 127)
+                self.exit_unconfirmed = not (worker_exit or owner_stop or launch_refused)
+                self.returncode = report[0] if worker_exit else code
             return self.returncode
 
     def wait(self, timeout=None):
