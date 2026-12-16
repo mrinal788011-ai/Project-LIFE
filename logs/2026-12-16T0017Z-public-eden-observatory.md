@@ -1,0 +1,7 @@
+# Public EDEN Observatory | 2026-12-16T0017Z UTC
+
+[Viewer](https://mrinal788011-ai.github.io/Project-LIFE/) · [Implementation commit](https://github.com/mrinal788011-ai/Project-LIFE/commit/7f9d3c87661ca185868efa5fe0afde103360ab27) · [Successful Pages deployment](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/49681722630)
+
+Executed actual trial source blob `e784a53b51ef2134cda67a5b8539844dcb49d5b3` from source revision `638246328b5144cff57f1ef3a1cdb8a54a496aa2`. Embedded six matched 32-tick recordings, 192 events, 33 existing development log links. Node DOM-mock checks passed across every recorded event, cumulative net points, map state, timeline, stop and export. Single-world demonstration only; held-out learned and honest each 32/32 finds and 2880 net points; learned 25/32 and 2260; silent 14/32 and 1400. No claim of generalization.
+
+Local Chromium lacked its native executable. Public GitHub Pages deployed successfully; opened in Chrome and inspected the desktop layout, next-tick/policy selection, held-out final result, play and stop. Full native regression and mobile layout still pending. Existing hourly development task now instructed to regenerate verified static snapshots after substantive changes. No persistent agent, live worker, host/network access or supervisor control exposed. Next: finite integrated world and checkpoint/replay telemetry while preserving all safety gates.

@@ -42,12 +42,13 @@ The initial prototype is a small learning experiment, not human-level intelligen
 
 ## EDEN world observatory
 
-- [Read-only EDEN snapshot](docs/index.html) (download and open in a browser, or view via GitHub Pages when enabled).
+- **[Open EDEN Observatory](https://mrinal788011-ai.github.io/Project-LIFE/)** — deployed, read-only recorded world viewer.
+- [Downloadable EDEN snapshot source](docs/index.html) (save as HTML and open offline).
 - [Build and verification instructions](observatory/PUBLIC_REPLAY.md)
 - [Offline recording importer](observatory/index.html)
 - [Timestamped development logs](logs/)
 
-The public snapshot replays actual finite Python experiments and is not a running world. No live agent, control endpoint, or persistent background process is exposed. The intended free GitHub Pages source is `main /docs`.
+The public snapshot replays actual finite Python experiments and is not a running world. No live agent, control endpoint, or persistent background process is exposed. The configured free GitHub Pages source is `main /docs`.
 
 ## Research documentation
 - [Research charter](docs/RESEARCH.md)
