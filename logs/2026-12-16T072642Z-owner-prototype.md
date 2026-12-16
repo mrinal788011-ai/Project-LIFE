@@ -1,0 +1,7 @@
+# POSIX owner fixture | 2026-12-16 07:26:42 UTC
+
+[Prototype](https://github.com/mrinal788011-ai/Project-LIFE/commit/961221d0925cecdcad1446fb32dacf0128e7a885) · [Prior failing baseline](2026-12-16T062649Z-linux-supervisor-loss.md) · [Python process group API](https://docs.python.org/3/library/os.html#os.killpg)
+
+Five Linux trials used a separate session owner and private controller pipe. After an explicit one-byte grant, a trusted worker and ordinary child reported readiness with three-second fixture lifetimes. Verified both were live with process descriptors, killed the controller, then observed both exits within 1.204, 1.138, 1.131, 1.154 and 1.157 ms respectively (controller kill to both confirmations). All five passed a 500 ms per-descriptor timeout. The owner signals its own live group on pipe readiness.
+
+Prototype only. Supervisor.start still uses the existing POSIX path. Normal worker exit with surviving children, abrupt owner loss, launch-error reporting, bounded draining and integration with explicit reset require verification. Group membership is not an isolation boundary. Persistent release remains blocked. Next address normal-exit cleanup and preserve the worker exit status before supervisor integration.
