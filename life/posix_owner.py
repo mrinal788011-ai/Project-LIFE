@@ -14,7 +14,14 @@ def run(command, status_fd=None):
         return 125
     if status_fd is not None:
         os.set_blocking(status_fd, False)
-    worker = subprocess.Popen(command, stdin=subprocess.DEVNULL, close_fds=True)
+    if not command:
+        return 126
+    try:
+        worker = subprocess.Popen(command, stdin=subprocess.DEVNULL, close_fds=True)
+    except FileNotFoundError:
+        return 127
+    except OSError:
+        return 126
     while True:
         ready, _, _ = select.select([0], [], [], 0.05)
         if ready:
