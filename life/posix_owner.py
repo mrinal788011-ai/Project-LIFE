@@ -21,7 +21,15 @@ def run(command, status_fd=None, ready_fd=None):
     guard = None
     if status_fd is not None:
         guard = subprocess.Popen([sys.executable, "-I", __file__, "--watch-owner", str(os.getpid())],
-                                 stdin=subprocess.PIPE, close_fds=True, bufsize=0)
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, close_fds=True, bufsize=0)
+        try:
+            if not select.select([guard.stdout], [], [], 1)[0] or guard.stdout.read(1) != b"R":
+                guard.kill()
+                guard.wait(timeout=1)
+                guard.stdin.close()
+                return 126
+        finally:
+            guard.stdout.close()
     try:
         worker = subprocess.Popen(command, stdin=subprocess.DEVNULL, close_fds=True)
     except OSError as error:
@@ -66,6 +74,7 @@ def run(command, status_fd=None, ready_fd=None):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--watch-owner":
         if os.getpgrp() == os.getsid(0) == int(sys.argv[2]) and os.getpgrp() != os.getpid():
+            os.write(1, b"R")
             if os.read(0, 1) != b"N":
                 os.killpg(0, signal.SIGKILL)
         sys.exit(0)
