@@ -1,0 +1,65 @@
+"""Controller side of the dedicated POSIX owner protocol."""
+import contextlib
+import os
+from pathlib import Path
+import select
+import signal
+import subprocess
+import sys
+import threading
+
+
+class OwnedWorker:
+    def __init__(self, command):
+        args = [command] if isinstance(command, (str, bytes, os.PathLike)) else list(command)
+        if not args:
+            raise ValueError("empty worker command")
+        with contextlib.ExitStack() as cleanup:
+            ready, ready_writer = os.pipe()
+            cleanup.callback(os.close, ready_writer)
+            self.ready = cleanup.enter_context(os.fdopen(ready, "rb", buffering=0))
+            status, status_writer = os.pipe()
+            cleanup.callback(os.close, status_writer)
+            self.status = cleanup.enter_context(os.fdopen(status, "rb", buffering=0))
+            owner = Path(__file__).with_name("posix_owner.py")
+            self.process = subprocess.Popen(
+                [sys.executable, "-I", owner, "--ready-fd", str(ready_writer),
+                 "--status-fd", str(status_writer), "--", *args],
+                stdin=subprocess.PIPE, bufsize=0, start_new_session=True,
+                pass_fds=(ready_writer, status_writer))
+            cleanup.pop_all()
+        os.close(ready_writer)
+        os.close(status_writer)
+        self.stdin = self.process.stdin
+        self.pid = self.process.pid
+        self.returncode = None
+        self._lock = threading.Lock()
+
+    def acknowledge(self):
+        try:
+            if not select.select([self.ready], [], [], 2)[0]:
+                raise TimeoutError("worker startup timed out")
+            if self.ready.read(1) != b"R":
+                raise OSError("worker startup failed")
+        finally:
+            self.ready.close()
+
+    def stop(self):
+        self.stdin.close()
+
+    def _result(self, code):
+        if code is None:
+            return None
+        with self._lock:
+            if self.returncode is None:
+                report = self.status.read(1)
+                self.status.close()
+                self.stdin.close()
+                self.returncode = report[0] if report and code == -signal.SIGKILL else code
+            return self.returncode
+
+    def wait(self, timeout=None):
+        return self._result(self.process.wait(timeout=timeout))
+
+    def poll(self):
+        return self._result(self.process.poll())

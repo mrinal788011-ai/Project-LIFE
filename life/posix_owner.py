@@ -58,4 +58,5 @@ if __name__ == "__main__":
     parser.add_argument('--ready-fd', type=int)
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
-    sys.exit(run(args.command, args.status_fd, args.ready_fd))
+    command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    sys.exit(run(command, args.status_fd, args.ready_fd))

@@ -12,6 +12,7 @@ class Supervisor:
 
     def __init__(self):
         self._control = threading.Lock()
+        self._epoch = 0
         self._job = None
         self.worker = None
         self.latched = True  # Every supervisor lifetime requires an operator reset.
@@ -60,10 +61,30 @@ class Supervisor:
                     raise
             else:
                 try:
-                    self.worker = subprocess.Popen(command, stdin=subprocess.DEVNULL)
+                    if __package__:
+                        from .posix_worker import OwnedWorker
+                    else:
+                        from posix_worker import OwnedWorker
+                    epoch = self._epoch
+                    self.worker = launched = OwnedWorker(command)
+                    launched.stdin.write(b"G")
                 except (OSError, ValueError, TypeError, IndexError):
                     self.latched = True
                     raise
+
+        if sys.platform != "win32":
+            try:
+                launched.acknowledge()
+                with self._control:
+                    if self.worker is not launched or self._epoch != epoch or self.latched:
+                        raise OSError("Worker startup canceled")
+            except OSError:
+                with self._control:
+                    if self.worker is launched and self._epoch == epoch:
+                        self.latched = True
+                        launched.stop()
+                        launched.wait(timeout=1.5)
+                raise
 
         if receipt_dir is not None:
             # Wait outside the control lock so an emergency stop can interrupt startup.
@@ -95,19 +116,25 @@ class Supervisor:
     def emergency_stop(self):
         start = time.perf_counter()
         with self._control:
+            self._epoch += 1
             self.latched = True
             outcome = 'unconfirmed'
             try:
                 confirmed = 'already stopped'
                 if self.worker and self.worker.poll() is None:
-                    self.worker.terminate()
-                    try:
-                        self.worker.wait(timeout=.25)
-                        confirmed = 'terminated'
-                    except subprocess.TimeoutExpired:
-                        self.worker.kill()
+                    if sys.platform != "win32":
+                        self.worker.stop()
                         self.worker.wait(timeout=1.5)
-                        confirmed = 'killed'
+                        confirmed = 'terminated'
+                    else:
+                        self.worker.terminate()
+                        try:
+                            self.worker.wait(timeout=.25)
+                            confirmed = 'terminated'
+                        except subprocess.TimeoutExpired:
+                            self.worker.kill()
+                            self.worker.wait(timeout=1.5)
+                            confirmed = 'killed'
                 self._finish_job()
                 if self.worker and self.worker.stdin:
                     self.worker.stdin.close()
