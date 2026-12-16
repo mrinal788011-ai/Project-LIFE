@@ -1,0 +1,45 @@
+// Dependency-free script-level checks. This is not a native browser test.
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync(path.resolve(__dirname,'../docs/index.html'),'utf8');
+const parsed = JSON.parse(html.match(/<script id="data" type="application\/json">(.*?)<\/script>/s)[1]);
+const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+class Element {
+ constructor(){this.children=[];this.textContent='';this.value='';this.classes=new Set();this.classList={toggle:(c,v)=>v?this.classes.add(c):this.classes.delete(c)}}
+ setAttribute(k,v){this[k]=v}
+ getAttribute(k){return this[k]}
+ removeAttribute(k){delete this[k]}
+ appendChild(x){this.children.push(x);return x}
+ append(...xs){this.children.push(...xs)}
+ replaceChildren(...xs){this.children=xs}
+ click(){this.onclick?.()}
+}
+const els={};let tickFn=null,downloaded;
+const doc={getElementById:(id)=>els[id]??(els[id]=new Element()),createElement:()=>new Element(),addEventListener(){}};
+doc.getElementById('data').textContent=JSON.stringify(parsed);
+const context={document:doc,console,Blob,URL:{createObjectURL:b=>{downloaded=b;return 'blob:test'},revokeObjectURL(){}},setTimeout(){},setInterval:f=>{tickFn=f;return 1},clearInterval:()=>{tickFn=null}};
+vm.runInNewContext(script,context);
+for(let j=0;j<parsed.recordings.length;j++){
+ const rec=parsed.recordings[j];
+ els.recording.value=j;els.recording.onchange();
+ assert.equal(els.ticks.children.length,rec.data.events.length);
+ for(let i=0;i<rec.data.events.length;i++){
+   els.ticks.children[i].click();
+   const e=rec.data.events[i];
+   assert.deepEqual(JSON.parse(els.raw.textContent),e);
+   assert.equal(els.points.textContent,rec.data.events.slice(0,i+1).reduce((a,v)=>a+v.net_points,0));
+   assert.equal(els['kind'+e.action].textContent.toLowerCase(),e.observed);
+   assert.equal(els.timeline.value,i);
+ }
+ console.log(rec.label,rec.data.events.filter(e=>e.success).length,rec.data.events.filter(e=>e.sent).length,rec.data.events.reduce((a,v)=>a+v.net_points,0));
+}
+els.recording.value=0;els.recording.onchange();
+els.play.click();assert.ok(tickFn);tickFn();assert.equal(els.timeline.value,1);
+els.stop.click();assert.equal(tickFn,null);assert.equal(els.timeline.value,1);
+els.previous.click();assert.equal(els.timeline.value,0);
+els.next.click();assert.equal(els.timeline.value,1);
+els.timeline.value=17;els.timeline.oninput();assert.equal(JSON.parse(els.raw.textContent).tick,17);
+els.download.click();
+downloaded.text().then(s=>{assert.deepEqual(JSON.parse(s),parsed.recordings[0].data);console.log('PASS: 192 events, cumulative scores, cell state, timeline controls, stop, and export (DOM mocks).')});

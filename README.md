@@ -40,6 +40,15 @@ python -m unittest discover -s life -p "test_origin.py"
 
 The initial prototype is a small learning experiment, not human-level intelligence. The persistent world, language system and full emergency controls are research milestones, not completed capabilities. The target is CPU-first operation on a 16 GB laptop with optional RTX 2050-class rendering.
 
+## EDEN world observatory
+
+- [Read-only EDEN snapshot](docs/index.html) (download and open in a browser, or view via GitHub Pages when enabled).
+- [Build and verification instructions](observatory/PUBLIC_REPLAY.md)
+- [Offline recording importer](observatory/index.html)
+- [Timestamped development logs](logs/)
+
+The public snapshot replays actual finite Python experiments and is not a running world. No live agent, control endpoint, or persistent background process is exposed. The intended free GitHub Pages source is `main /docs`.
+
 ## Research documentation
 - [Research charter](docs/RESEARCH.md)
 - [Genesis](docs/GENESIS.md)
