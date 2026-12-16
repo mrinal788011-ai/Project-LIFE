@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 
-def run(command, status_fd=None):
+def run(command, status_fd=None, ready_fd=None):
     # The caller supplies a private pipe as stdin and starts a new session.
     if os.getsid(0) != os.getpid() or os.getpgrp() != os.getpid():
         raise RuntimeError("dedicated session required")
@@ -22,6 +22,16 @@ def run(command, status_fd=None):
         return 127
     except OSError:
         return 126
+    if ready_fd is not None:
+        # The controller owns a fresh pipe. Never wait for a reader to drain it.
+        try:
+            os.set_blocking(ready_fd, False)
+            os.write(ready_fd, b"R")
+        except OSError:
+            os.killpg(0, signal.SIGKILL)
+            raise
+        finally:
+            os.close(ready_fd)
     while True:
         ready, _, _ = select.select([0], [], [], 0.05)
         if ready:
@@ -45,6 +55,7 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--status-fd', type=int)
+    parser.add_argument('--ready-fd', type=int)
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
-    sys.exit(run(args.command, args.status_fd))
+    sys.exit(run(args.command, args.status_fd, args.ready_fd))
