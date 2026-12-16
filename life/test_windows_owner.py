@@ -210,8 +210,18 @@ print('Released capacity reused')
             self.assertIn(result["outcome"], ("terminated", "killed"))
             self.assertIsNone(control._job)
             self.assertTrue(control.latched)
+            stopped = control.worker
+            command = [sys.executable, "-c", "import time; time.sleep(5)"]
+            with self.assertRaises(RuntimeError):
+                control.start(command)
             control.reset()
-            self.assertIsNotNone(control.worker.poll())
+            self.assertIs(control.worker, stopped)
+            self.assertIsNotNone(stopped.poll())
+            self.assertIsNone(control._job)
+            control.start(command)
+            self.assertIsNot(control.worker, stopped)
+            self.assertIsNone(control.worker.poll())
+            self.assertGreaterEqual(control._job.active(), 1)
         finally:
             control.emergency_stop()
 
