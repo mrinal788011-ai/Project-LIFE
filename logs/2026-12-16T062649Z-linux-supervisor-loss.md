@@ -1,0 +1,7 @@
+# Linux supervisor loss | 2026-12-16 06:26:49 UTC
+
+[Inspected revision](https://github.com/mrinal788011-ai/Project-LIFE/commit/d46135fa999013b3dcac562041aaadd6ccadacb3) · [Supervisor implementation](https://github.com/mrinal788011-ai/Project-LIFE/blob/d46135fa999013b3dcac562041aaadd6ccadacb3/life/supervisor.py) · [Python process descriptors](https://docs.python.org/3/library/os.html#os.pidfd_open)
+
+Three finite trusted fixtures each launched a supervisor, its worker and one child. Both fixture processes had two-second lifetimes. After readiness, the test opened Linux process descriptors for both generations, killed and waited for the controller, then checked both descriptors at 250 ms. Neither process had exited in any trial. Both had exited by 2.015, 2.032 and 2.016 seconds respectively from controller termination. All six exits verified before test completion.
+
+The current implementation fails the abrupt supervisor-loss cleanup gate on this Linux host. These measurements cover ordinary children, without adversarial behavior. Keep persistent operation gated. Next implement independently owned process lifetime and rerun this acceptance check with a positive containment assertion. Windows filesystem/network isolation remains separately unverified.
