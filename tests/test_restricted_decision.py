@@ -6,13 +6,29 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from life.eden_social_trial import trial
-from life.restricted_decision import choose_cell
+from life.restricted_decision import choose_cell, choose_cells
 from life.supervisor import Supervisor
 
 
 @unittest.skipUnless(sys.platform == "linux" and ctypes.util.find_library("seccomp"),
                      "requires Linux and libseccomp")
 class RestrictedDecisionTest(unittest.TestCase):
+    def test_bounded_batch(self):
+        control = Supervisor()
+        control.reset()
+        try:
+            for size in range(1, 7):
+                events = trial(29, "honest", size)
+                reports = [(e["claim"]["cell"], e["claim"]["kind"]) for e in events]
+                self.assertEqual(choose_cells(control, reports), [e["action"] for e in events])
+            for invalid in ([], [(0, "resource")] * 7, [(True, "hazard")]):
+                with self.assertRaises(ValueError):
+                    choose_cells(control, invalid)
+        finally:
+            control.emergency_stop()
+        with self.assertRaises(RuntimeError):
+            choose_cells(control, [(0, "hazard")] * 6)
+
     def test_scripted_actions_and_stop_latch(self):
         control = Supervisor()
         with self.assertRaises(RuntimeError):

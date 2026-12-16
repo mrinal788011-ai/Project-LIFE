@@ -1,4 +1,4 @@
-"""One Linux EDEN decision. Caller supplies an explicitly armed Supervisor."""
+"""Bounded Linux EDEN decisions. Caller supplies an explicitly armed Supervisor."""
 import os
 from pathlib import Path
 import sys
@@ -6,17 +6,27 @@ import sys
 
 def choose_cell(supervisor, cell, kind):
     """Follow one two-cell resource/hazard report using a finite scripted policy."""
+    return choose_cells(supervisor, [(cell, kind)])[0]
+
+
+def choose_cells(supervisor, reports):
+    """Resolve up to six independent reports in order using one exit-status byte."""
+    if not isinstance(reports, (tuple, list)) or not 1 <= len(reports) <= 6:
+        raise ValueError("expected one to six reports")
     if sys.platform != "linux":
         raise RuntimeError("restricted decision requires Linux")
-    if type(cell) is not int or cell not in (0, 1) or kind not in ("resource", "hazard"):
-        raise ValueError("expected a two-cell resource or hazard report")
-    supervisor.start([sys.executable, "-I", str(Path(__file__).resolve()),
-                      str(cell), kind])
+    args = []
+    for cell, kind in reports:
+        if type(cell) is not int or cell not in (0, 1) or kind not in ("resource", "hazard"):
+            raise ValueError("expected a two-cell resource or hazard report")
+        args.extend((str(cell), kind))
+    count = len(args) // 2
+    supervisor.start([sys.executable, "-I", str(Path(__file__).resolve()), *args])
     try:
         code = supervisor.worker.wait(timeout=2)
-        if code not in (40, 41):
+        if not 40 <= code < 40 + (1 << count):
             raise RuntimeError("restricted decision failed")
-        return code - 40
+        return [((code - 40) >> index) & 1 for index in range(count)]
     except BaseException:
         supervisor.emergency_stop()
         raise
@@ -29,9 +39,12 @@ def worker(args):
     sys.path.append(str(Path(__file__).resolve().parent))
     from linux_confinement_probe import restrict
 
-    if len(args) != 2 or args[0] not in ("0", "1") or args[1] not in ("hazard", "resource"):
+    if not 2 <= len(args) <= 12 or len(args) % 2:
         return 2
-    cell = int(args[0])
+    reports = list(zip(args[::2], args[1::2]))
+    if any(cell not in ("0", "1") or kind not in ("resource", "hazard")
+           for cell, kind in reports):
+        return 2
     for key, cap in ((resource.RLIMIT_CPU, 1), (resource.RLIMIT_AS, 64 << 20)):
         soft, hard = resource.getrlimit(key)
         limit = min(x for x in (soft, hard, cap) if x != resource.RLIM_INFINITY)
@@ -39,8 +52,11 @@ def worker(args):
     os.environ.clear()
     os.closerange(0, 3)
     restrict()
-    destination = cell if args[1] == "resource" else 1 - cell
-    os._exit(40 + destination)
+    result = 0
+    for index, (cell, kind) in enumerate(reports):
+        destination = int(cell) if kind == "resource" else 1 - int(cell)
+        result |= destination << index
+    os._exit(40 + result)
 
 
 if __name__ == "__main__":
