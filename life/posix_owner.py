@@ -6,12 +6,14 @@ import subprocess
 import sys
 
 
-def run(command):
+def run(command, status_fd=None):
     # The caller supplies a private pipe as stdin and starts a new session.
     if os.getsid(0) != os.getpid() or os.getpgrp() != os.getpid():
         raise RuntimeError("dedicated session required")
     if os.read(0, 1) != b"G":
         return 125
+    if status_fd is not None:
+        os.set_blocking(status_fd, False)
     worker = subprocess.Popen(command, stdin=subprocess.DEVNULL, close_fds=True)
     while True:
         ready, _, _ = select.select([0], [], [], 0.05)
@@ -20,8 +22,22 @@ def run(command):
             os.killpg(0, signal.SIGKILL)
         status = worker.poll()
         if status is not None:
-            return status if status >= 0 else 128 - status
+            code = status if status >= 0 else 128 - status
+            if status_fd is None:
+                return code
+            # A dedicated empty pipe carries exactly one byte to the controller.
+            # Even a closed reader must never prevent group cleanup.
+            try:
+                os.write(status_fd, bytes([code]))
+            finally:
+                os.killpg(0, signal.SIGKILL)
 
 
 if __name__ == "__main__":
-    sys.exit(run(sys.argv[1:]))
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--status-fd', type=int)
+    parser.add_argument('command', nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    sys.exit(run(args.command, args.status_fd))
