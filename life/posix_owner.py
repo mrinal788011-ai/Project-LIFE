@@ -16,12 +16,21 @@ def run(command, status_fd=None, ready_fd=None):
         os.set_blocking(status_fd, False)
     if not command:
         return 126
+    # The guard joins this live group before any worker can be created.
+    # Only this owner holds the write end of its control pipe.
+    guard = None
+    if status_fd is not None:
+        guard = subprocess.Popen([sys.executable, "-I", __file__, "--watch-owner", str(os.getpid())],
+                                 stdin=subprocess.PIPE, close_fds=True, bufsize=0)
     try:
         worker = subprocess.Popen(command, stdin=subprocess.DEVNULL, close_fds=True)
-    except FileNotFoundError:
-        return 127
-    except OSError:
-        return 126
+    except OSError as error:
+        if guard is not None:
+            # No worker was created. Retire the guard before reporting refusal.
+            guard.stdin.write(b"N")
+            guard.stdin.close()
+            guard.wait(timeout=1)
+        return 127 if isinstance(error, FileNotFoundError) else 126
     if ready_fd is not None:
         # The controller owns a fresh pipe. Never wait for a reader to drain it.
         try:
@@ -55,6 +64,12 @@ def run(command, status_fd=None, ready_fd=None):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--watch-owner":
+        if os.getpgrp() == os.getsid(0) == int(sys.argv[2]) and os.getpgrp() != os.getpid():
+            if os.read(0, 1) != b"N":
+                os.killpg(0, signal.SIGKILL)
+        sys.exit(0)
+
     import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
