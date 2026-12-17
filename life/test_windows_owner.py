@@ -13,6 +13,21 @@ import unittest
 
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
 class OwnerLoss(unittest.TestCase):
+    def test_capability_free_container_launch(self):
+        source = Path(__file__).with_name("windows_container_smoke.cpp").resolve()
+        locator = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
+        install = subprocess.check_output([str(locator), "-latest", "-products", "*",
+                                           "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                                           "-property", "installationPath"], text=True, timeout=10).strip()
+        setup = Path(install) / "VC/Auxiliary/Build/vcvars64.bat"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "probe.cpp").write_bytes(source.read_bytes())
+            build = root / "build.cmd"
+            build.write_text(f'@call "{setup}" && cl /nologo /EHsc probe.cpp userenv.lib advapi32.lib', encoding="ascii")
+            subprocess.run(["cmd.exe", "/d", "/c", "build.cmd"], cwd=root, check=True, timeout=90)
+            subprocess.run([str(root / "probe.exe")], cwd=root, check=True, timeout=10)
+
     def test_confinement_probe_positive_control(self):
         probe = Path(__file__).with_name("confinement_probe.py")
         with tempfile.TemporaryDirectory() as directory, socket.socket() as listener:
