@@ -16,7 +16,7 @@ class Claim:
     provenance: str = "direct"
 
 
-def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None):
+def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None):
     """Score a successful choice at 100 points and charge each sent message once."""
     if type(message_cost) is not int or not 0 <= message_cost <= 100:
         raise ValueError("message_cost must be an integer from 0 through 100")
@@ -61,7 +61,12 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None):
             sent = Claim(sender, cell, kind, tick)
             claim = Claim(sender, cell, reported, tick, provenance="testimony")
             beliefs[receiver][cell] = (reported, "testimony", tick)
-            destination = cell if beliefs[receiver][cell][0] == "resource" else 1 - cell
+            if receive is None:
+                destination = cell if reported == "resource" else 1 - cell
+            else:
+                destination = receive(cell, reported)
+                if type(destination) is not int or destination not in (0, 1):
+                    raise ValueError("receiver returned an invalid cell")
         success = destination == resource
         observed = "resource" if success else "hazard"
         beliefs[receiver][destination] = (observed, "direct", tick)
