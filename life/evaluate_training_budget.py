@@ -2,8 +2,8 @@
 from .eden_social_trial import trial
 
 
-def score(mode, cost, **options):
-    return sum(e["net_points"] for world in range(200, 208)
+def score(mode, cost, *, worlds=range(200, 208), **options):
+    return sum(e["net_points"] for world in worlds
                for e in trial(world, mode, 32, message_cost=cost, **options))
 
 
