@@ -21,6 +21,7 @@ const doc={getElementById:(id)=>els[id]??(els[id]=new Element()),createElement:(
 doc.getElementById('data').textContent=JSON.stringify(parsed);
 const context={document:doc,console,Blob,URL:{createObjectURL:b=>{downloaded=b;return 'blob:test'},revokeObjectURL(){}},setTimeout(){},setInterval:f=>{tickFn=f;return 1},clearInterval:()=>{tickFn=null}};
 vm.runInNewContext(script,context);
+assert.ok(parsed.recordings.some(r=>r.label==='Mixed sender pair'));
 for(let j=0;j<parsed.recordings.length;j++){
  const rec=parsed.recordings[j];
  els.recording.value=j;els.recording.onchange();
@@ -31,6 +32,12 @@ for(let j=0;j<parsed.recordings.length;j++){
    assert.deepEqual(JSON.parse(els.raw.textContent),e);
    assert.equal(els.points.textContent,rec.data.events.slice(0,i+1).reduce((a,v)=>a+v.net_points,0));
    assert.equal(els['kind'+e.action].textContent.toLowerCase(),e.observed);
+   if(rec.label==='Mixed sender pair'){
+     assert.equal(Boolean(e.sent), e.sender==='Adam');
+     assert.equal(els.prior.textContent, e.sender==='Adam'
+       ? 'Adam sent a report. Prior totals: Silent 600 · Send 800 points'
+       : 'Eve stayed silent. Prior totals: Silent 1100 · Send 800 points');
+   }
    assert.equal(els.timeline.value,i);
  }
  console.log(rec.label,rec.data.events.filter(e=>e.success).length,rec.data.events.filter(e=>e.sent).length,rec.data.events.reduce((a,v)=>a+v.net_points,0));
@@ -42,4 +49,4 @@ els.previous.click();assert.equal(els.timeline.value,0);
 els.next.click();assert.equal(els.timeline.value,1);
 els.timeline.value=17;els.timeline.oninput();assert.equal(JSON.parse(els.raw.textContent).tick,17);
 els.download.click();
-downloaded.text().then(s=>{assert.deepEqual(JSON.parse(s),parsed.recordings[0].data);console.log('PASS: 192 events, cumulative scores, cell state, timeline controls, stop, and export (DOM mocks).')});
+downloaded.text().then(s=>{assert.deepEqual(JSON.parse(s),parsed.recordings[0].data);console.log('PASS: 224 events, cumulative scores, cell state, timeline controls, stop, and export (DOM mocks).')});

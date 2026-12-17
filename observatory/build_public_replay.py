@@ -31,16 +31,19 @@ def main():
     if actual != expected:
         parser.error("trial source differs from recorded revision/blob")
     recordings = []
-    for mode, training_seed in [("learned", None), ("learned", 42), ("silent", None),
-                                ("honest", None), ("shuffled", None), ("resource-only", None)]:
-        argv = ["life/eden_social_trial.py", "--seed", "0", "--mode", mode,
-                "--message-cost", "10", "--format", "json"]
+    cases = [(mode, mode, 0, 10, None, 16)
+             for mode in ("learned", "silent", "honest", "shuffled", "resource-only")]
+    cases.insert(1, ("Held-out learned", "learned", 0, 10, 42, 16))
+    cases.append(("Mixed sender pair", "learned", 200, 50, 8, 64))
+    for label, mode, seed, cost, training_seed, budget in cases:
+        argv = ["life/eden_social_trial.py", "--seed", str(seed), "--mode", mode,
+                "--message-cost", str(cost), "--format", "json"]
         if training_seed is not None:
-            argv += ["--training-seed", str(training_seed)]
+            argv += ["--training-seed", str(training_seed), "--training-ticks", str(budget)]
         raw = subprocess.check_output([sys.executable, *argv], cwd=ROOT, timeout=10)
         data = json.loads(raw)
         assert data["schema"] == "eden.social.v1" and len(data["events"]) == 32
-        recordings.append({"label": "Held-out learned" if training_seed is not None else mode,
+        recordings.append({"label": label,
                            "command": "python " + " ".join(argv),
                            "sha256": hashlib.sha256(raw).hexdigest(), "data": data})
     entries = []
