@@ -9,10 +9,14 @@ from .supervisor import Supervisor
 
 
 def evaluate(control, seed, mode, cost, training_seed=42):
+    if control.latched:
+        raise RuntimeError("Evaluation blocked by stop latch")
     started = time.perf_counter()
     options = dict(message_cost=cost, training_seed=training_seed if mode == "learned" else None)
     events = trial(seed, mode, 12, receive=lambda cell, kind: choose_cell(control, cell, kind),
                    **options)
+    if control.latched:
+        raise RuntimeError("Evaluation stopped")
     reference = trial(seed, mode, 12, **options)
     if events != reference:
         raise RuntimeError("restricted and reference event histories differ")
