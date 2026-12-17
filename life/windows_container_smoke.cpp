@@ -8,7 +8,10 @@
 
 int main() {
     PSID sid = nullptr;
-    if (FAILED(DeriveAppContainerSidFromAppContainerName(L"ProjectLIFE.FiniteProbe", &sid)))
+    std::wstring profile = L"ProjectLIFE.FiniteProbe." + std::to_wstring(GetCurrentProcessId())
+                           + L"." + std::to_wstring(GetTickCount64());
+    if (FAILED(CreateAppContainerProfile(profile.c_str(), L"LIFE probe", L"Finite CI fixture",
+                                         nullptr, 0, &sid)))
         return 1;
     SECURITY_CAPABILITIES caps{};
     caps.AppContainerSid = sid;
@@ -17,6 +20,7 @@ int main() {
     std::vector<BYTE> storage(bytes);
     auto attrs = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
     if (!InitializeProcThreadAttributeList(attrs, 1, 0, &bytes)) {
+        DeleteAppContainerProfile(profile.c_str());
         FreeSid(sid);
         return 2;
     }
@@ -43,6 +47,7 @@ int main() {
                 && WaitForSingleObject(child.hProcess, 3000) == WAIT_OBJECT_0
                 && GetExitCodeProcess(child.hProcess, &code) && code == 55)
                 result = 0;
+            if (result) std::fprintf(stderr, "token flag %lu, exit %lu, error %lu\n", flag, code, GetLastError());
             CloseHandle(token);
         }
         if (result) {
@@ -55,5 +60,6 @@ int main() {
     if (result) std::fprintf(stderr, "container smoke failed (last error %lu)\n", GetLastError());
     DeleteProcThreadAttributeList(attrs);
     FreeSid(sid);
+    if (FAILED(DeleteAppContainerProfile(profile.c_str()))) return 3;
     return result;
 }
