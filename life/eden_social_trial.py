@@ -16,8 +16,10 @@ class Claim:
     provenance: str = "direct"
 
 
-def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None):
+def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16):
     """Score a successful choice at 100 points and charge each sent message once."""
+    if type(training_ticks) is not int or training_ticks not in (16, 32, 64):
+        raise ValueError("training_ticks must be 16, 32 or 64")
     if type(message_cost) is not int or not 0 <= message_cost <= 100:
         raise ValueError("message_cost must be an integer from 0 through 100")
     if mode not in ("silent", "honest", "shuffled", "resource-only", "learned") or not 1 <= rounds <= 64:
@@ -28,12 +30,12 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
     shuffled = ["resource" if i % 2 == target else "hazard" for i, target in enumerate(resources)]
     noise.shuffle(shuffled)
     beliefs = {"Adam": {}, "Eve": {}}
-    # Each sender samples each action four times before freezing its decision.
+    # Each four-tick block samples both actions once per sender.
     totals = {name: [0, 0] for name in policies}
     if training_seed is not None:
         if mode != "learned" or min(training_seed, seed) < 0 or training_seed == seed:
             raise ValueError("transfer requires learned mode and distinct nonnegative seeds")
-        training = trial(training_seed, "learned", 16, message_cost=message_cost)
+        training = trial(training_seed, "learned", training_ticks, message_cost=message_cost, training_ticks=training_ticks)
         for event in training:
             sender = "Adam" if event["receiver"] == "Eve" else "Eve"
             totals[sender][int(event["sent"] is not None)] += event["net_points"]
@@ -52,7 +54,7 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
         send = mode in ("honest", "shuffled") or (mode == "resource-only" and kind == "resource")
         prior_rewards = None
         if mode == "learned":
-            phase = "training" if training_seed is None and tick < 16 else "evaluation"
+            phase = "training" if training_seed is None and tick < training_ticks else "evaluation"
             silent_score, send_score = totals[sender]
             prior_rewards = {"silent": silent_score, "send": send_score}
             send = bool((tick // 2) % 2) if phase == "training" else send_score > silent_score
