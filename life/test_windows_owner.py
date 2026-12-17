@@ -24,7 +24,9 @@ class OwnerLoss(unittest.TestCase):
             run = subprocess.run([sys.executable, "-I", str(probe), directory,
                                   str(listener.getsockname()[1])], capture_output=True,
                                  check=True, timeout=8)
-            self.assertEqual(json.loads(run.stdout), {"compute": 55, "read": "allowed",
+            report = json.loads(run.stdout)
+            self.assertIs(report.pop("app_container"), False)
+            self.assertEqual(report, {"compute": 55, "read": "allowed",
                                                       "write": "allowed", "loopback": "allowed"})
             self.assertEqual((root / "output").read_bytes(), b"L")
             peer, _ = listener.accept()
