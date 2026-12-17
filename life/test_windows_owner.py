@@ -14,6 +14,7 @@ import unittest
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
 class OwnerLoss(unittest.TestCase):
     def test_capability_free_container_launch(self):
+        """Launch a fixed child in a disposable profile and verify its token."""
         source = Path(__file__).with_name("windows_container_smoke.cpp").resolve()
         locator = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
         install = subprocess.check_output([str(locator), "-latest", "-products", "*",
