@@ -119,6 +119,7 @@ int wmain(int argc, wchar_t** argv) {
         CreateProcessW(exe.c_str(), &command[0], nullptr, nullptr, FALSE,
                        EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW,
                        nullptr, system, &startup.StartupInfo, &child)) {
+        std::printf("%lu\n", child.dwProcessId);
         HANDLE token{};
         DWORD flag = 0, size = 0, code = 0;
         if (OpenProcessToken(child.hProcess, TOKEN_QUERY, &token)) {

@@ -9,6 +9,8 @@ import sys
 import tempfile
 import time
 import unittest
+from datetime import datetime, timezone
+from xml.etree import ElementTree
 
 
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
@@ -43,12 +45,33 @@ class OwnerLoss(unittest.TestCase):
                     self.assertEqual(peer.recv(1), b"L")
                 self.assertEqual((fixture / "output").read_bytes(), b"L")
                 (fixture / "output").unlink()
-                restricted = subprocess.run([exe, str(fixture), port], timeout=15)
+                since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+                restricted = subprocess.run([exe, str(fixture), port], stdout=subprocess.PIPE,
+                                            text=True, timeout=15)
                 self.assertFalse((fixture / "output").exists())
                 listener.setblocking(False)
                 with self.assertRaises(BlockingIOError):
                     listener.accept()
-                self.assertEqual(restricted.returncode, 0, "35 means file denials and loopback timeout, not explicit network denial")
+                if restricted.returncode == 35:
+                    pid = int(restricted.stdout.strip())
+                    query = (f"*[System[EventID=5157 and TimeCreated[@SystemTime >= '{since}']]"
+                             f" and EventData[Data[@Name='DestPort']='{port}' and "
+                             "Data[@Name='DestAddress']='127.0.0.1' and Data[@Name='Protocol']='6']]")
+                    audit = subprocess.run(["wevtutil", "qe", "Security", "/q:" + query,
+                                            "/c:16", "/rd:true", "/f:xml", "/e:Events"],
+                                           capture_output=True, timeout=5, check=True)
+                    matches = 0
+                    for event in ElementTree.fromstring(audit.stdout).findall("{*}Event"):
+                        fields = {d.get("Name"): d.text or "" for d in
+                                  event.findall("{*}EventData/{*}Data")}
+                        if (int(fields.get("ProcessID", "0"), 0) == pid
+                                and fields.get("Application", "").lower().endswith("\\probe.exe")
+                                and fields.get("Direction") == "%%14593"):
+                            matches += 1
+                    print(f"Explicit WFP outbound block records for restricted flow: {matches}")
+                    self.assertGreater(matches, 0, "loopback timeout has no matching WFP denial")
+                else:
+                    self.assertEqual(restricted.returncode, 0)
 
     def test_confinement_probe_positive_control(self):
         probe = Path(__file__).with_name("confinement_probe.py")
