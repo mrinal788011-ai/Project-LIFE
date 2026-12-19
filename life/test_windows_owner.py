@@ -53,6 +53,12 @@ class OwnerLoss(unittest.TestCase):
                 with self.assertRaises(BlockingIOError):
                     listener.accept()
                 if restricted.returncode == 35:
+                    # Report only this audit subcategory, without changing runner policy.
+                    policy = subprocess.run(["auditpol", "/get",
+                                             "/subcategory:{0CCE9226-69AE-11D9-BED3-505054503030}"],
+                                            capture_output=True, text=True, timeout=5)
+                    if policy.returncode == 0:
+                        print(policy.stdout.strip())
                     pid = int(restricted.stdout.strip())
                     query = (f"*[System[EventID=5157 and TimeCreated[@SystemTime >= '{since}']]"
                              f" and EventData[Data[@Name='DestPort']='{port}' and "
