@@ -25,9 +25,17 @@ class OwnerLoss(unittest.TestCase):
             root = Path(directory)
             (root / "probe.cpp").write_bytes(source.read_bytes())
             build = root / "build.cmd"
-            build.write_text(f'@call "{setup}" && cl /nologo /EHsc probe.cpp userenv.lib advapi32.lib', encoding="ascii")
+            build.write_text(f'@call "{setup}" && cl /nologo /MT /EHsc probe.cpp userenv.lib advapi32.lib', encoding="ascii")
             subprocess.run(["cmd.exe", "/d", "/c", "build.cmd"], cwd=root, check=True, timeout=90)
-            subprocess.run([str(root / "probe.exe")], cwd=root, check=True, timeout=10)
+            fixture = root / "private"
+            fixture.mkdir()
+            (fixture / "input").write_bytes(b"L")
+            exe = str(root / "probe.exe")
+            subprocess.run([exe, "--probe", str(fixture)], check=True, timeout=10)
+            self.assertEqual((fixture / "output").read_bytes(), b"L")
+            (fixture / "output").unlink()
+            subprocess.run([exe, str(fixture)], check=True, timeout=15)
+            self.assertFalse((fixture / "output").exists())
 
     def test_confinement_probe_positive_control(self):
         probe = Path(__file__).with_name("confinement_probe.py")
