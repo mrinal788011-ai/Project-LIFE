@@ -43,11 +43,12 @@ class OwnerLoss(unittest.TestCase):
                     self.assertEqual(peer.recv(1), b"L")
                 self.assertEqual((fixture / "output").read_bytes(), b"L")
                 (fixture / "output").unlink()
-                subprocess.run([exe, str(fixture), port], check=True, timeout=15)
+                restricted = subprocess.run([exe, str(fixture), port], timeout=15)
                 self.assertFalse((fixture / "output").exists())
                 listener.setblocking(False)
                 with self.assertRaises(BlockingIOError):
                     listener.accept()
+                self.assertEqual(restricted.returncode, 0, "35 means file denials and loopback timeout, not explicit network denial")
 
     def test_confinement_probe_positive_control(self):
         probe = Path(__file__).with_name("confinement_probe.py")

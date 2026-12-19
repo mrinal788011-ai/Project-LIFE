@@ -50,9 +50,27 @@ static int probe_loopback(unsigned short port) {
     if (peer == INVALID_SOCKET) {
         if (WSAGetLastError() == WSAEACCES) result = 4;
     } else {
-        if (connect(peer, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0)
-            result = send(peer, "L", 1, 0) == 1 ? 0 : 20;
-        else if (WSAGetLastError() == WSAEACCES) result = 4;
+        u_long nonblocking = 1;
+        if (ioctlsocket(peer, FIONBIO, &nonblocking) == 0) {
+            int error = connect(peer, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0
+                        ? 0 : WSAGetLastError();
+            if (error == WSAEWOULDBLOCK) {
+                fd_set writable, failed;
+                FD_ZERO(&writable);
+                FD_ZERO(&failed);
+                FD_SET(peer, &writable);
+                FD_SET(peer, &failed);
+                timeval timeout{1, 0};
+                int ready = select(0, nullptr, &writable, &failed, &timeout);
+                int length = sizeof(error);
+                if (ready == 0) error = WSAETIMEDOUT;
+                else if (ready < 0 || getsockopt(peer, SOL_SOCKET, SO_ERROR,
+                         reinterpret_cast<char*>(&error), &length)) error = WSAGetLastError();
+            }
+            if (error == WSAEACCES) result = 4;
+            else if (error == WSAETIMEDOUT) result = 32;
+            else if (!error && send(peer, "L", 1, 0) == 1) result = 0;
+        }
         closesocket(peer);
     }
     WSACleanup();
@@ -107,8 +125,10 @@ int wmain(int argc, wchar_t** argv) {
             if (GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
                 && size == sizeof(flag) && flag == 1 && ResumeThread(child.hThread) != DWORD(-1)
                 && WaitForSingleObject(child.hProcess, 3000) == WAIT_OBJECT_0
-                && GetExitCodeProcess(child.hProcess, &code) && code == 7)
-                result = 0;
+                && GetExitCodeProcess(child.hProcess, &code)) {
+                if (code == 7) result = 0;
+                else if (code == 35) result = 35;  // File denials plus inconclusive network timeout.
+            }
             if (result) std::fprintf(stderr, "token flag %lu, exit %lu, error %lu\n", flag, code, GetLastError());
             CloseHandle(token);
         }
