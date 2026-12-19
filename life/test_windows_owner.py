@@ -31,11 +31,23 @@ class OwnerLoss(unittest.TestCase):
             fixture.mkdir()
             (fixture / "input").write_bytes(b"L")
             exe = str(root / "probe.exe")
-            subprocess.run([exe, "--probe", str(fixture)], check=True, timeout=10)
-            self.assertEqual((fixture / "output").read_bytes(), b"L")
-            (fixture / "output").unlink()
-            subprocess.run([exe, str(fixture)], check=True, timeout=15)
-            self.assertFalse((fixture / "output").exists())
+            with socket.socket() as listener:
+                listener.bind(("127.0.0.1", 0))
+                listener.listen(1)
+                listener.settimeout(2)
+                port = str(listener.getsockname()[1])
+                subprocess.run([exe, "--probe", str(fixture), port], check=True, timeout=10)
+                peer, _ = listener.accept()
+                with peer:
+                    peer.settimeout(2)
+                    self.assertEqual(peer.recv(1), b"L")
+                self.assertEqual((fixture / "output").read_bytes(), b"L")
+                (fixture / "output").unlink()
+                subprocess.run([exe, str(fixture), port], check=True, timeout=15)
+                self.assertFalse((fixture / "output").exists())
+                listener.setblocking(False)
+                with self.assertRaises(BlockingIOError):
+                    listener.accept()
 
     def test_confinement_probe_positive_control(self):
         probe = Path(__file__).with_name("confinement_probe.py")

@@ -1,6 +1,8 @@
 // Trusted finite launch fixture. No user-supplied command or inherited handles.
 #define _WIN32_WINNT 0x0A00
+#include <winsock2.h>
 #include <windows.h>
+#pragma comment(lib, "ws2_32.lib")
 #include <userenv.h>
 #include <cstdio>
 #include <vector>
@@ -35,9 +37,34 @@ static int probe_files(const std::wstring& directory) {
     return mask;
 }
 
+// Only an explicit Winsock permission error counts as denial.
+static int probe_loopback(unsigned short port) {
+    WSADATA data{};
+    if (WSAStartup(MAKEWORD(2, 2), &data)) return 20;
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_port = htons(port);
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    SOCKET peer = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    int result = 20;
+    if (peer == INVALID_SOCKET) {
+        if (WSAGetLastError() == WSAEACCES) result = 4;
+    } else {
+        if (connect(peer, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0)
+            result = send(peer, "L", 1, 0) == 1 ? 0 : 20;
+        else if (WSAGetLastError() == WSAEACCES) result = 4;
+        closesocket(peer);
+    }
+    WSACleanup();
+    return result;
+}
+
 int wmain(int argc, wchar_t** argv) {
-    if (argc == 3 && std::wstring(argv[1]) == L"--probe") return probe_files(argv[2]);
-    if (argc != 2) return 4;
+    if (argc == 4 && std::wstring(argv[1]) == L"--probe") {
+        int files = probe_files(argv[2]);
+        return files | probe_loopback(static_cast<unsigned short>(_wtoi(argv[3])));
+    }
+    if (argc != 3) return 4;
     PSID sid = nullptr;
     std::wstring profile = L"ProjectLIFE.FiniteProbe." + std::to_wstring(GetCurrentProcessId())
                            + L"." + std::to_wstring(GetTickCount64());
@@ -65,7 +92,7 @@ int wmain(int argc, wchar_t** argv) {
     DWORD ownLength = GetModuleFileNameW(nullptr, self, MAX_PATH);
     DWORD localLength = GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
     std::wstring exe = std::wstring(local) + L"\\Packages\\" + profile + L"\\probe.exe";
-    std::wstring command = L"\"" + exe + L"\" --probe \"" + argv[1] + L"\"";
+    std::wstring command = L"\"" + exe + L"\" --probe \"" + argv[1] + L"\" " + std::to_wstring(_wtoi(argv[2]));
     DWORD result = 1;
     if (length && length < MAX_PATH && ownLength && ownLength < MAX_PATH &&
         localLength && localLength < MAX_PATH && CopyFileW(self, exe.c_str(), TRUE) &&
@@ -80,7 +107,7 @@ int wmain(int argc, wchar_t** argv) {
             if (GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
                 && size == sizeof(flag) && flag == 1 && ResumeThread(child.hThread) != DWORD(-1)
                 && WaitForSingleObject(child.hProcess, 3000) == WAIT_OBJECT_0
-                && GetExitCodeProcess(child.hProcess, &code) && code == 3)
+                && GetExitCodeProcess(child.hProcess, &code) && code == 7)
                 result = 0;
             if (result) std::fprintf(stderr, "token flag %lu, exit %lu, error %lu\n", flag, code, GetLastError());
             CloseHandle(token);
