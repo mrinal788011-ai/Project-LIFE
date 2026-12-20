@@ -84,15 +84,19 @@ class OwnerLoss(unittest.TestCase):
                         audit = subprocess.run(["wevtutil", "qe", "Security", "/q:" + query,
                                                 "/c:16", "/rd:true", "/f:xml", "/e:Events"],
                                                capture_output=True, timeout=5, check=True)
-                        matches = 0
+                        matches = pid_count = image_count = outbound_count = 0
                         events = ElementTree.fromstring(audit.stdout).findall("{*}Event")
                         for event in events:
                             fields = {d.get("Name"): d.text or "" for d in
                                       event.findall("{*}EventData/{*}Data")}
-                            if (int(fields.get("ProcessID", "0"), 0) == pid
-                                    and fields.get("Application", "").lower().endswith("\\probe.exe")
-                                    and fields.get("Direction") == "%%14593"):
-                                matches += 1
+                            same_pid = int(fields.get("ProcessID", "0"), 0) == pid
+                            same_image = fields.get("Application", "").lower().endswith("\\probe.exe")
+                            outbound = fields.get("Direction") == "%%14593"
+                            pid_count += same_pid
+                            image_count += same_image
+                            outbound_count += outbound
+                            matches += same_pid and same_image and outbound
+                        print(f"WFP fields: pid={pid_count} image={image_count} outbound={outbound_count}")
                         print(f"WFP query {attempt + 1}: {len(events)} endpoint candidates, {matches} exact matches")
                         if matches or attempt == 3:
                             break
