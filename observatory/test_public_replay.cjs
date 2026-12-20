@@ -25,6 +25,16 @@ assert.ok(parsed.recordings.some(r=>r.label==='Mixed sender pair'));
 for(let j=0;j<parsed.recordings.length;j++){
  const rec=parsed.recordings[j];
  els.recording.value=j;els.recording.onchange();
+ const outcomes = [0, 0, 0];
+ for (const event of rec.data.events) {
+   if (!event.claim) continue;
+   if (event.action !== event.claim.cell) outcomes[2]++;
+   else if (event.observed === event.claim.kind) outcomes[0]++;
+   else outcomes[1]++;
+ }
+ const cells = els.comparisons.children[j].children;
+ assert.deepEqual(cells.slice(3, 6).map(cell => Number(cell.textContent)), outcomes);
+ console.log(rec.label, 'confirmed/contradicted/unchecked', outcomes.join('/'));
  assert.equal(els.ticks.children.length,rec.data.events.length);
  for(let i=0;i<rec.data.events.length;i++){
    els.ticks.children[i].click();
