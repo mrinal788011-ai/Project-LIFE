@@ -145,6 +145,9 @@ The latest inspected EDEN blob b776813f6b5d53198284109182f9bef1cd268a38 forwards
 ## Safety and limitations
 Finite episodes and bounded memory precede persistent operation. External latched emergency stop, OS-enforced isolation and target-machine verification are release gates. No unrestricted host access, network access or self-modification. Current component experiments do not establish integrated developmental intelligence.
 
+### Cross-environment and cross-partner evaluation (20 December 2026)
+Jha et al. [40] demonstrate cross-environment cooperative training as a route to coordination with unfamiliar partners. This is prior art, not a LIFE result. The current EDEN source (blob b776813f6b5d53198284109182f9bef1cd268a38) varies resource streams but retains two cells and a fixed message vocabulary. Distinct seeds alone therefore do not establish structural transfer. Proposed NPC evaluation: cross familiar/unfamiliar partner families with familiar/unfamiliar layout families, report all four cells separately, freeze policies for zero-shot tests, and separately measure bounded adaptation after deployment. Match permitted observations, interaction budgets and scripted comparators; report paired seed-level utility differences, worst partner-family performance, p95 latency and peak memory. Reserve partner families and layouts before tuning. No human-player benefit or commercial threshold is established. Historical replay log (blob fb1677e741a40fd02cd4db7163b5e261e5b8fe04) remains developer-reported; no new execution in this audit. Existing safety gates remain mandatory.
+
 ## References
 [1] Bellemare et al. (2016). Unifying Count-Based Exploration and Intrinsic Motivation. NeurIPS. https://arxiv.org/abs/1606.01868
 [2] Pathak et al. (2019). Self-Supervised Exploration via Disagreement. ICML. https://proceedings.mlr.press/v97/pathak19a.html
@@ -217,3 +220,5 @@ Finite episodes and bounded memory precede persistent operation. External latche
 [38] Bouthillier et al. (2021). Accounting for Variance in Machine Learning Benchmarks. MLSys 2021, Proceedings of Machine Learning and Systems 3. https://mlsys.org/2021/papers/fc888c06-2fc8-5821-a02c-7ecb2dc6732d (official conference metadata and abstract checked 20 December 2026).
 
 [39] Su, Y., Dimakopoulou, M., Krishnamurthy, A., & Dudik, M. (2020). Doubly robust off-policy evaluation with shrinkage. ICML, PMLR 119, 9167–9176. https://proceedings.mlr.press/v119/su20a.html (official proceedings metadata and abstract checked 20 December 2026).
+
+[40] Jha, K., Carvalho, W., Liang, Y., Du, S. S., Kleiman-Weiner, M., & Jaques, N. (2025). Cross-environment Cooperation Enables Zero-shot Multi-agent Coordination. ICML, PMLR 267, 27198–27220. https://proceedings.mlr.press/v267/jha25b.html (official proceedings metadata and abstract checked 20 December 2026).
