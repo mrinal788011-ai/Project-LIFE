@@ -21,7 +21,7 @@
 <label class="muted" for="timeline">Timeline</label><input id="timeline" type="range" min="0" max="31" value="0" step="1"><div id="ticks" class="ticks" aria-label="Recorded ticks"></div><p class="muted">Green = resource found · Brown = hazard · Blue underline = report sent</p>
 </section>
 <section class="panel"><div class="sectionhead"><h2>Decision inspector</h2><span id="phase" class="muted"></span></div><div class="scoreboard"><div class="metric"><strong id="successes">–</strong><span>Resource finds</span></div><div class="metric"><strong id="reports">–</strong><span>Reports</span></div><div class="metric"><strong id="points">–</strong><span>Net points</span></div></div>
-<div class="detail"><div class="eventline"><span>Sender → receiver</span><p id="roles"></p></div><div class="eventline"><span>Message / testimony</span><p id="message"></p></div><div class="eventline"><span>Action and observed outcome</span><p id="action"></p></div><div class="eventline"><span>Prior rewards for sender's policy</span><p id="prior"></p></div></div>
+<div class="detail"><div class="eventline"><span>Sender → receiver</span><p id="roles"></p></div><div class="eventline"><span>Message / testimony</span><p id="message"></p></div><div class="eventline"><span>Action and observed outcome</span><p id="action"></p></div><div class="eventline"><span>Receiver belief at visited cell</span><p id="belief"></p></div><div class="eventline"><span>Prior rewards for sender's policy</span><p id="prior"></p></div></div>
 <div class="agentcards"><div class="agentcard"><h3>Adam</h3><p id="adam"></p></div><div class="agentcard"><h3>Eve</h3><p id="eve"></p></div></div>
 <details><summary>Raw recorded event</summary><pre id="raw"></pre></details></section>
 <section class="panel"><div class="sectionhead"><h2>Recording results</h2><span class="muted">32 ticks per recording</span></div><div class="tablewrap"><table><thead><tr><th>Policy</th><th>Finds</th><th>Reports</th><th>Confirmed</th><th>Contradicted</th><th>Unchecked</th><th>Net points</th></tr></thead><tbody id="comparisons"></tbody></table></div><p class="muted" style="margin-top:9px">A report is checked when the receiver visits its reported cell. The mixed pair uses world 200 and costs 50 points per report. The other recordings share world 0 and cost 10 points per report. Receivers are scripted; only the learned send/no-send policy is fitted.</p></section>
@@ -50,6 +50,9 @@ function show(){
  $('previous').disabled=index===0;$('next').disabled=index===list.length-1;
  text('successes',t.success+'/'+cumulative.length);text('reports',t.sent);text('points',t.points);
  text('phase',e.phase+' phase');text('roles',e.sender+' → '+e.receiver);
+ const update=e.belief_update;
+ const describe=b=>b ? b[0]+' ('+b[1]+', tick '+b[2]+')' : 'unknown';
+ text('belief',update ? 'Cell '+update.cell+': '+describe(update.before)+' → '+describe(update.after) : 'Not recorded');
  text('message',e.sent===null?'No report sent':('Sent: cell '+e.sent.cell+' = '+e.sent.kind+' · Delivered: '+e.claim.kind+' · '+(e.verified===null?'not directly checked':e.verified?'verified':'contradicted')));
  text('action',e.receiver+' visited cell '+e.action+'; observed '+e.observed+'. '+e.net_points+' net points (cost '+e.message_cost+').');
  text('prior',e.prior_rewards===null?'Not recorded for scripted policy':e.sender+' '+(e.sent?'sent a report':'stayed silent')+'. Prior totals: Silent '+e.prior_rewards.silent+' · Send '+e.prior_rewards.send+' points');

@@ -36,9 +36,20 @@ for(let j=0;j<parsed.recordings.length;j++){
  assert.deepEqual(cells.slice(3, 6).map(cell => Number(cell.textContent)), outcomes);
  console.log(rec.label, 'confirmed/contradicted/unchecked', outcomes.join('/'));
  assert.equal(els.ticks.children.length,rec.data.events.length);
+ const memory = {Adam: {}, Eve: {}};
  for(let i=0;i<rec.data.events.length;i++){
    els.ticks.children[i].click();
    const e=rec.data.events[i];
+   // The sender observes its alternating cell even on silent ticks.
+   const senderCell=e.tick%2;
+   const senderKind=senderCell===e.action ? e.observed : (e.observed==='resource'?'hazard':'resource');
+   memory[e.sender][senderCell]=[senderKind,'direct',e.tick];
+   if(e.claim) memory[e.receiver][e.claim.cell]=[e.claim.kind,'testimony',e.tick];
+   const before=memory[e.receiver][e.action]??null;
+   const after=[e.observed,'direct',e.tick];
+   assert.deepEqual(e.belief_update,{cell:e.action,before,after});
+   assert.ok(els.belief.textContent.includes(after[0]+' (direct, tick '+e.tick+')'));
+   memory[e.receiver][e.action]=after;
    assert.deepEqual(JSON.parse(els.raw.textContent),e);
    assert.equal(els.points.textContent,rec.data.events.slice(0,i+1).reduce((a,v)=>a+v.net_points,0));
    assert.equal(els['kind'+e.action].textContent.toLowerCase(),e.observed);

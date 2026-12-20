@@ -71,14 +71,17 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
                     raise ValueError("receiver returned an invalid cell")
         success = destination == resource
         observed = "resource" if success else "hazard"
+        prior_belief = beliefs[receiver].get(destination)
         beliefs[receiver][destination] = (observed, "direct", tick)
+        belief_update = {"cell": destination, "before": prior_belief,
+                         "after": beliefs[receiver][destination]}
         cost = message_cost if sent else 0
         net_points = 100 * int(success) - cost
         if phase == "training":
             totals[sender][int(send)] += net_points
         events.append(dict(sender=sender, prior_rewards=prior_rewards, training_seed=training_seed, world_seed=seed, phase=phase, mode=mode, tick=tick, receiver=receiver, sent=asdict(sent) if sent else None,
                            claim=asdict(claim) if claim else None,
-                           action=destination, observed=observed, success=success,
+                           action=destination, observed=observed, success=success, belief_update=belief_update,
                            message_cost=cost, net_points=net_points,
                            verified=observed == claim.kind if claim and destination == cell else None))
     return events
