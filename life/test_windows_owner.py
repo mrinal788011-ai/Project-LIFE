@@ -80,17 +80,23 @@ class OwnerLoss(unittest.TestCase):
                     query = (f"*[System[EventID=5157 and TimeCreated[@SystemTime >= '{since}']]"
                              f" and EventData[Data[@Name='DestPort']='{port}' and "
                              "Data[@Name='DestAddress']='127.0.0.1' and Data[@Name='Protocol']='6']]")
-                    audit = subprocess.run(["wevtutil", "qe", "Security", "/q:" + query,
-                                            "/c:16", "/rd:true", "/f:xml", "/e:Events"],
-                                           capture_output=True, timeout=5, check=True)
-                    matches = 0
-                    for event in ElementTree.fromstring(audit.stdout).findall("{*}Event"):
-                        fields = {d.get("Name"): d.text or "" for d in
-                                  event.findall("{*}EventData/{*}Data")}
-                        if (int(fields.get("ProcessID", "0"), 0) == pid
-                                and fields.get("Application", "").lower().endswith("\\probe.exe")
-                                and fields.get("Direction") == "%%14593"):
-                            matches += 1
+                    for attempt in range(4):
+                        audit = subprocess.run(["wevtutil", "qe", "Security", "/q:" + query,
+                                                "/c:16", "/rd:true", "/f:xml", "/e:Events"],
+                                               capture_output=True, timeout=5, check=True)
+                        matches = 0
+                        events = ElementTree.fromstring(audit.stdout).findall("{*}Event")
+                        for event in events:
+                            fields = {d.get("Name"): d.text or "" for d in
+                                      event.findall("{*}EventData/{*}Data")}
+                            if (int(fields.get("ProcessID", "0"), 0) == pid
+                                    and fields.get("Application", "").lower().endswith("\\probe.exe")
+                                    and fields.get("Direction") == "%%14593"):
+                                matches += 1
+                        print(f"WFP query {attempt + 1}: {len(events)} endpoint candidates, {matches} exact matches")
+                        if matches or attempt == 3:
+                            break
+                        time.sleep(1)
                     print(f"Explicit WFP outbound block records for restricted flow: {matches}")
                     self.assertGreater(matches, 0, "loopback timeout has no matching WFP denial")
                 else:
