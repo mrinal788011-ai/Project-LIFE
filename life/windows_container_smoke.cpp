@@ -150,7 +150,13 @@ int wmain(int argc, wchar_t** argv) {
         HANDLE token{};
         DWORD flag = 0, size = 0, code = 0;
         if (OpenProcessToken(child.hProcess, TOKEN_QUERY, &token)) {
-            if (GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
+            TOKEN_GROUPS capabilities{};
+            DWORD capability_bytes = 0;
+            bool empty_capabilities = GetTokenInformation(token, TokenCapabilities, &capabilities,
+                sizeof(capabilities), &capability_bytes) && capability_bytes >= sizeof(DWORD)
+                && capabilities.GroupCount == 0;
+            if (empty_capabilities) std::fprintf(stderr, "Suspended probe token: zero capability SIDs\n");
+            if (empty_capabilities && GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
                 && size == sizeof(flag) && flag == 1 && ResumeThread(child.hThread) != DWORD(-1)
                 && ((source = observe_source(child, static_cast<unsigned short>(_wtoi(argv[2])))), true)
                 && WaitForSingleObject(child.hProcess, 3000) == WAIT_OBJECT_0
