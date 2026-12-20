@@ -370,15 +370,36 @@ print((time.process_time() - cpu) / (time.perf_counter() - start))
     def test_failed_executable_launch_is_reported_and_latched(self):
         from supervisor import Supervisor
 
+        from unittest.mock import patch
+
         control = Supervisor()
-        control.reset()
+        self.addCleanup(control.emergency_stop)
+        original_poll = subprocess.Popen.poll
         with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaisesRegex(OSError, "Worker startup failed"):
-                control.start([str(Path(directory) / "missing.exe")])
-        self.assertTrue(control.latched)
-        self.assertIsNone(control._job)
-        with self.assertRaises(RuntimeError):
-            control.start([sys.executable, "-V"])
+            for attempt in range(3):
+                with self.subTest(attempt=attempt + 1):
+                    control.reset()
+                    observed = []
+                    start = time.perf_counter()
+
+                    def timed_poll(process):
+                        code = original_poll(process)
+                        if process is control.worker and code is not None and not observed:
+                            observed.append(time.perf_counter() - start)
+                        return code
+
+                    with patch.object(subprocess.Popen, "poll", timed_poll):
+                        with self.assertRaises(OSError) as error:
+                            control.start([str(Path(directory) / "missing.exe")])
+                    elapsed = time.perf_counter() - start
+                    first_exit = f"{observed[0]:.4f}s" if observed else "unobserved"
+                    print(f"Missing executable {attempt + 1}: exit observed={first_exit}, "
+                          f"failure returned={elapsed:.4f}s, error={type(error.exception).__name__}")
+                    self.assertTrue(control.latched)
+                    self.assertIsNone(control._job)
+                    with self.assertRaises(RuntimeError):
+                        control.start([sys.executable, "-V"])
+                    self.assertRegex(str(error.exception), "Worker startup failed")
         control.reset()
         control.start([sys.executable, "-c", "pass"])
         self.assertEqual(control.worker.wait(timeout=5), 0)
