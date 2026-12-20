@@ -15,6 +15,34 @@ from datetime import datetime, timezone
 from xml.etree import ElementTree
 
 
+def matching_flow_events(event_id, since, port, pid):
+    query = (f"*[System[EventID={event_id} and TimeCreated[@SystemTime >= '{since}']]"
+             f" and EventData[Data[@Name='DestPort']='{port}' and "
+             "Data[@Name='DestAddress']='127.0.0.1' and Data[@Name='Protocol']='6']]")
+    for attempt in range(4):
+        audit = subprocess.run(["wevtutil", "qe", "Security", "/q:" + query,
+                                "/c:16", "/rd:true", "/f:xml", "/e:Events"],
+                               capture_output=True, timeout=5, check=True)
+        matches = pid_count = image_count = outbound_count = 0
+        events = ElementTree.fromstring(audit.stdout).findall("{*}Event")
+        for event in events:
+            fields = {d.get("Name"): d.text or "" for d in
+                      event.findall("{*}EventData/{*}Data")}
+            same_pid = int(fields.get("ProcessID", "0"), 0) == pid
+            same_image = fields.get("Application", "").lower().endswith("\\probe.exe")
+            outbound = fields.get("Direction") == "%%14593"
+            pid_count += same_pid
+            image_count += same_image
+            outbound_count += outbound
+            matches += same_pid and same_image and outbound
+        print(f"WFP {event_id} fields: pid={pid_count} image={image_count} outbound={outbound_count}")
+        print(f"WFP query {attempt + 1}: {len(events)} endpoint candidates, {matches} exact matches")
+        if matches or attempt == 3:
+            break
+        time.sleep(1)
+    return matches
+
+
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
 class OwnerLoss(unittest.TestCase):
     def test_capability_free_container_launch(self):
@@ -40,14 +68,8 @@ class OwnerLoss(unittest.TestCase):
                 listener.listen(1)
                 listener.settimeout(2)
                 port = str(listener.getsockname()[1])
-                subprocess.run([exe, "--probe", str(fixture), port], check=True, timeout=10)
-                peer, _ = listener.accept()
-                with peer:
-                    peer.settimeout(2)
-                    self.assertEqual(peer.recv(1), b"L")
-                self.assertEqual((fixture / "output").read_bytes(), b"L")
-                (fixture / "output").unlink()
-                if os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted" and os.environ.get("GITHUB_ACTIONS") == "true":
+                hosted = os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted" and os.environ.get("GITHUB_ACTIONS") == "true"
+                if hosted:
                     category = "/subcategory:{0CCE9226-69AE-11D9-BED3-505054503030}"
                     report = subprocess.check_output(["auditpol", "/get", category, "/r"],
                                                      text=True, timeout=5)
@@ -57,11 +79,33 @@ class OwnerLoss(unittest.TestCase):
                     settings = {"No Auditing", "Success", "Failure", "Success and Failure"}
                     selected = settings.intersection(cell.strip() for cell in rows[0])
                     self.assertEqual(len(selected), 1, "unrecognized audit setting")
-                    if selected.pop() in {"No Auditing", "Success"}:
+                    original = selected.pop()
+                    if original in {"No Auditing", "Failure"}:
+                        self.addCleanup(subprocess.run, ["auditpol", "/set", category, "/success:disable"],
+                                        check=True, timeout=5)
+                        subprocess.run(["auditpol", "/set", category, "/success:enable"],
+                                       check=True, timeout=5)
+                    if original in {"No Auditing", "Success"}:
                         self.addCleanup(subprocess.run, ["auditpol", "/set", category, "/failure:disable"],
                                         check=True, timeout=5)
                         subprocess.run(["auditpol", "/set", category, "/failure:enable"],
                                        check=True, timeout=5)
+                control_start = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+                with subprocess.Popen([exe, "--probe", str(fixture), port]) as control:
+                    try:
+                        self.assertEqual(control.wait(timeout=10), 0)
+                    finally:
+                        if control.poll() is None:
+                            control.kill()
+                peer, _ = listener.accept()
+                with peer:
+                    peer.settimeout(2)
+                    self.assertEqual(peer.recv(1), b"L")
+                self.assertEqual((fixture / "output").read_bytes(), b"L")
+                (fixture / "output").unlink()
+                if hosted:
+                    with self.subTest(flow="permitted control"):
+                        self.assertGreater(matching_flow_events(5156, control_start, port, control.pid), 0)
                 since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
                 restricted = subprocess.run([exe, str(fixture), port], stdout=subprocess.PIPE,
                                             text=True, timeout=15)
@@ -77,30 +121,7 @@ class OwnerLoss(unittest.TestCase):
                     if policy.returncode == 0:
                         print(policy.stdout.strip())
                     pid = int(restricted.stdout.strip())
-                    query = (f"*[System[EventID=5157 and TimeCreated[@SystemTime >= '{since}']]"
-                             f" and EventData[Data[@Name='DestPort']='{port}' and "
-                             "Data[@Name='DestAddress']='127.0.0.1' and Data[@Name='Protocol']='6']]")
-                    for attempt in range(4):
-                        audit = subprocess.run(["wevtutil", "qe", "Security", "/q:" + query,
-                                                "/c:16", "/rd:true", "/f:xml", "/e:Events"],
-                                               capture_output=True, timeout=5, check=True)
-                        matches = pid_count = image_count = outbound_count = 0
-                        events = ElementTree.fromstring(audit.stdout).findall("{*}Event")
-                        for event in events:
-                            fields = {d.get("Name"): d.text or "" for d in
-                                      event.findall("{*}EventData/{*}Data")}
-                            same_pid = int(fields.get("ProcessID", "0"), 0) == pid
-                            same_image = fields.get("Application", "").lower().endswith("\\probe.exe")
-                            outbound = fields.get("Direction") == "%%14593"
-                            pid_count += same_pid
-                            image_count += same_image
-                            outbound_count += outbound
-                            matches += same_pid and same_image and outbound
-                        print(f"WFP fields: pid={pid_count} image={image_count} outbound={outbound_count}")
-                        print(f"WFP query {attempt + 1}: {len(events)} endpoint candidates, {matches} exact matches")
-                        if matches or attempt == 3:
-                            break
-                        time.sleep(1)
+                    matches = matching_flow_events(5157, since, port, pid)
                     print(f"Explicit WFP outbound block records for restricted flow: {matches}")
                     self.assertGreater(matches, 0, "loopback timeout has no matching WFP denial")
                 else:
