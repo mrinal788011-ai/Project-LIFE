@@ -35,7 +35,8 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
     if training_seed is not None:
         if mode != "learned" or min(training_seed, seed) < 0 or training_seed == seed:
             raise ValueError("transfer requires learned mode and distinct nonnegative seeds")
-        training = trial(training_seed, "learned", training_ticks, message_cost=message_cost, training_ticks=training_ticks)
+        training = trial(training_seed, "learned", training_ticks, message_cost=message_cost,
+                         receive=receive, training_ticks=training_ticks)
         for event in training:
             sender = "Adam" if event["receiver"] == "Eve" else "Eve"
             totals[sender][int(event["sent"] is not None)] += event["net_points"]
