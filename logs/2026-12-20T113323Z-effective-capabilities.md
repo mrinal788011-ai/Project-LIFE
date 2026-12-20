@@ -1,0 +1,7 @@
+# Effective Windows capabilities | 2026-12-20 11:33:23 UTC
+
+[Launcher change](https://github.com/mrinal788011-ai/Project-LIFE/commit/3a1865418bd16dd6f30d3a9ffd5a4248421da69b) · [Acceptance test](https://github.com/mrinal788011-ai/Project-LIFE/commit/539271f2d98e93c9d7837ebfe8769be09c6cc5ee) · [Windows job](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50619575871/job/156193915642) · [Microsoft token information classes](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ne-winnt-token_information_class)
+
+The trusted launcher queried TokenCapabilities on the suspended child and required a successful read with zero capability SIDs before resuming it. The native test confirmed the result. The inbound denial still matched one independently observed source port and zero wrong-port controls. The direct outbound denial assertion failed. Effective token configuration and receiver-side enforcement do not establish general outbound isolation. Next test outbound enforcement against a trusted local destination separately from receiver-side filtering. Persistent execution remains gated.
+
+Two race tests passed in 0.354 s. The owner suite passed 13 of 14 in 27.047 s. Seven finite recordings passed 224 local replay event checks with DOM mocks. Retain the [successful Pages deployment](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50054711583/job/154310094182) of December 17 at 12:39:07 UTC.
