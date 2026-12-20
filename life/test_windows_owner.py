@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from xml.etree import ElementTree
 
 
-def matching_flow_events(event_id, since, port, pid, peer_address=None):
+def matching_flow_events(event_id, since, port, pid, peer_address, negative_peer=None):
     query = (f"*[System[EventID={event_id} and TimeCreated[@SystemTime >= '{since}']]"
              f" and EventData[Data[@Name='DestPort']='{port}' and "
              "Data[@Name='DestAddress']='127.0.0.1' and Data[@Name='Protocol']='6']]")
@@ -24,7 +24,7 @@ def matching_flow_events(event_id, since, port, pid, peer_address=None):
                                 "/c:16", "/rd:true", "/f:xml", "/e:Events"],
                                capture_output=True, timeout=5, check=True)
         matches = pid_count = image_count = outbound_count = 0
-        listener_matches = 0
+        listener_matches = negative_matches = 0
         events = ElementTree.fromstring(audit.stdout).findall("{*}Event")
         for event in events:
             fields = {d.get("Name"): d.text or "" for d in
@@ -32,9 +32,12 @@ def matching_flow_events(event_id, since, port, pid, peer_address=None):
             event_pid = int(fields.get("ProcessID", "0"), 0)
             same_pid = event_pid == pid
             source = (fields.get("SourceAddress"), fields.get("SourcePort"))
-            same_peer = peer_address is None or source == (peer_address[0], str(peer_address[1]))
+            same_peer = source == (peer_address[0], str(peer_address[1]))
             inbound = fields.get("Direction") == "%%14592"
-            listener_matches += event_pid == os.getpid() and inbound and same_peer
+            listener = event_pid == os.getpid() and inbound
+            listener_matches += listener and same_peer
+            if negative_peer is not None:
+                negative_matches += listener and source == (negative_peer[0], str(negative_peer[1]))
             same_image = fields.get("Application", "").lower().endswith("\\probe.exe")
             outbound = fields.get("Direction") == "%%14593"
             pid_count += same_pid
@@ -47,7 +50,7 @@ def matching_flow_events(event_id, since, port, pid, peer_address=None):
         if matches or attempt == 3:
             break
         time.sleep(1)
-    return matches
+    return matches, listener_matches, negative_matches
 
 
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
@@ -112,7 +115,7 @@ class OwnerLoss(unittest.TestCase):
                 (fixture / "output").unlink()
                 if hosted:
                     with self.subTest(flow="permitted control"):
-                        self.assertGreater(matching_flow_events(5156, control_start, port, control.pid, control_address), 0)
+                        self.assertGreater(matching_flow_events(5156, control_start, port, control.pid, control_address)[0], 0)
                 since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
                 restricted = subprocess.run([exe, str(fixture), port], stdout=subprocess.PIPE,
                                             text=True, timeout=15)
@@ -130,7 +133,13 @@ class OwnerLoss(unittest.TestCase):
                     pid, source_port = map(int, restricted.stdout.split())
                     print(f"Trusted TCP table identified restricted socket: {bool(source_port)}")
                     restricted_peer = ("127.0.0.1", source_port) if source_port else None
-                    matches = matching_flow_events(5157, since, port, pid, restricted_peer)
+                    self.assertIsNotNone(restricted_peer, "missing independently observed child socket")
+                    self.assertNotEqual(control_address[1], source_port, "negative control reused child port")
+                    matches, inbound, negative = matching_flow_events(
+                        5157, since, port, pid, restricted_peer, control_address)
+                    print(f"Restricted listener comparison: observed={inbound}, wrong_port={negative}")
+                    self.assertGreater(inbound, 0)
+                    self.assertEqual(negative, 0)
                     print(f"Explicit WFP outbound block records for restricted flow: {matches}")
                     self.assertGreater(matches, 0, "loopback timeout has no matching WFP denial")
                 else:
