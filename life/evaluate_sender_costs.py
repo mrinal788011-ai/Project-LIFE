@@ -1,4 +1,5 @@
 """CPU-only finite reference benchmark. Run python -m life.evaluate_sender_costs."""
+import argparse
 import json
 
 from .eden_social_trial import trial
@@ -19,6 +20,29 @@ def evaluate():
                    below_best=sum(score < max(honest, silent) for score in scores))
 
 
+def paired_comparison():
+    """Repeat the fixed 64-world, 50-point comparison with matched world seeds."""
+    totals = dict.fromkeys(("learned", "honest", "silent", "resource-only"), 0)
+    comparisons = {mode: dict(win=0, tie=0, loss=0) for mode in totals if mode != "learned"}
+    for seed in range(300, 364):
+        scores = {}
+        for mode in totals:
+            training = {"training_seed": seed + 1000, "training_ticks": 64} if mode == "learned" else {}
+            events = trial(seed, mode, 32, message_cost=50, **training)
+            scores[mode] = sum(event["net_points"] for event in events)
+            totals[mode] += scores[mode]
+        for mode, counts in comparisons.items():
+            difference = scores["learned"] - scores[mode]
+            outcome = "win" if difference > 0 else "loss" if difference < 0 else "tie"
+            counts[outcome] += 1
+    return dict(worlds=64, cost=50, totals=totals, learned_vs=comparisons)
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--paired", action="store_true", help="repeat the 64-world comparison")
+    if parser.parse_args().paired:
+        print(json.dumps(paired_comparison()))
+        raise SystemExit(0)
     for row in evaluate():
         print(json.dumps(row))
