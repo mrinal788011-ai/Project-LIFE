@@ -20,6 +20,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: python -m unittest discover -s life -p test_control_race.py -v
+      - id: races
+        run: python -m unittest discover -s life -p test_control_race.py -v
       - run: python -m unittest discover -s life -p test_windows_owner.py -v
-      - run: python life/benchmark_stop.py
+      - name: Measure trusted worker stop latency
+        if: ${{ !cancelled() && steps.races.outcome == 'success' }}
+        run: python life/benchmark_stop.py
