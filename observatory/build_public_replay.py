@@ -65,6 +65,8 @@ def main():
     with tempfile.TemporaryDirectory(dir=destination.parent) as staging:
         candidate = pathlib.Path(staging) / "index.html"
         candidate.write_text(template.replace("__EDEN_DATA__", encoded), encoding="utf-8")
+        subprocess.run(["node", str(ROOT / "observatory" / "test_public_replay.cjs"), str(candidate)],
+                       check=True, timeout=30)
         candidate.replace(destination)
     print(f"Generated docs/index.html: {len(recordings)} recordings, {len(entries)} development logs, source {actual}")
 
