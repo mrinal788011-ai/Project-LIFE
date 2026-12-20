@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from xml.etree import ElementTree
 
 
-def matching_flow_events(event_id, since, port, pid):
+def matching_flow_events(event_id, since, port, pid, peer_address=None):
     query = (f"*[System[EventID={event_id} and TimeCreated[@SystemTime >= '{since}']]"
              f" and EventData[Data[@Name='DestPort']='{port}' and "
              "Data[@Name='DestAddress']='127.0.0.1' and Data[@Name='Protocol']='6']]")
@@ -24,18 +24,25 @@ def matching_flow_events(event_id, since, port, pid):
                                 "/c:16", "/rd:true", "/f:xml", "/e:Events"],
                                capture_output=True, timeout=5, check=True)
         matches = pid_count = image_count = outbound_count = 0
+        listener_matches = 0
         events = ElementTree.fromstring(audit.stdout).findall("{*}Event")
         for event in events:
             fields = {d.get("Name"): d.text or "" for d in
                       event.findall("{*}EventData/{*}Data")}
-            same_pid = int(fields.get("ProcessID", "0"), 0) == pid
+            event_pid = int(fields.get("ProcessID", "0"), 0)
+            same_pid = event_pid == pid
+            source = (fields.get("SourceAddress"), fields.get("SourcePort"))
+            same_peer = peer_address is None or source == (peer_address[0], str(peer_address[1]))
+            inbound = fields.get("Direction") == "%%14592"
+            listener_matches += event_pid == os.getpid() and inbound and same_peer
             same_image = fields.get("Application", "").lower().endswith("\\probe.exe")
             outbound = fields.get("Direction") == "%%14593"
             pid_count += same_pid
             image_count += same_image
             outbound_count += outbound
-            matches += same_pid and same_image and outbound
+            matches += same_pid and same_image and outbound and same_peer
         print(f"WFP {event_id} fields: pid={pid_count} image={image_count} outbound={outbound_count}")
+        print(f"WFP {event_id} inbound listener matches: {listener_matches}")
         print(f"WFP query {attempt + 1}: {len(events)} endpoint candidates, {matches} exact matches")
         if matches or attempt == 3:
             break
@@ -97,7 +104,7 @@ class OwnerLoss(unittest.TestCase):
                     finally:
                         if control.poll() is None:
                             control.kill()
-                peer, _ = listener.accept()
+                peer, control_address = listener.accept()
                 with peer:
                     peer.settimeout(2)
                     self.assertEqual(peer.recv(1), b"L")
@@ -105,7 +112,7 @@ class OwnerLoss(unittest.TestCase):
                 (fixture / "output").unlink()
                 if hosted:
                     with self.subTest(flow="permitted control"):
-                        self.assertGreater(matching_flow_events(5156, control_start, port, control.pid), 0)
+                        self.assertGreater(matching_flow_events(5156, control_start, port, control.pid, control_address), 0)
                 since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
                 restricted = subprocess.run([exe, str(fixture), port], stdout=subprocess.PIPE,
                                             text=True, timeout=15)
