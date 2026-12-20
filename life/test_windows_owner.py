@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import socket
 import os
@@ -45,6 +47,19 @@ class OwnerLoss(unittest.TestCase):
                     self.assertEqual(peer.recv(1), b"L")
                 self.assertEqual((fixture / "output").read_bytes(), b"L")
                 (fixture / "output").unlink()
+                if os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted" and os.environ.get("GITHUB_ACTIONS") == "true":
+                    category = "/subcategory:{0CCE9226-69AE-11D9-BED3-505054503030}"
+                    report = subprocess.check_output(["auditpol", "/get", category, "/r"],
+                                                     text=True, timeout=5)
+                    rows = list(csv.reader(io.StringIO(report)))
+                    self.assertEqual(len(rows), 2, "expected one audit subcategory")
+                    mask = int(rows[1][-1])
+                    self.assertIn(mask, range(4))
+                    if not mask & 2:
+                        self.addCleanup(subprocess.run, ["auditpol", "/set", category, "/failure:disable"],
+                                        check=True, timeout=5)
+                        subprocess.run(["auditpol", "/set", category, "/failure:enable"],
+                                       check=True, timeout=5)
                 since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
                 restricted = subprocess.run([exe, str(fixture), port], stdout=subprocess.PIPE,
                                             text=True, timeout=15)
@@ -53,7 +68,7 @@ class OwnerLoss(unittest.TestCase):
                 with self.assertRaises(BlockingIOError):
                     listener.accept()
                 if restricted.returncode == 35:
-                    # Report only this audit subcategory, without changing runner policy.
+                    # Report only this audit subcategory, as configured for this probe.
                     policy = subprocess.run(["auditpol", "/get",
                                              "/subcategory:{0CCE9226-69AE-11D9-BED3-505054503030}"],
                                             capture_output=True, text=True, timeout=5)
