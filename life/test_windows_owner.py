@@ -54,9 +54,10 @@ class OwnerLoss(unittest.TestCase):
                     rows = [row for row in csv.reader(io.StringIO(report))
                             if category.split(":", 1)[1].lower() in (cell.lower() for cell in row)]
                     self.assertEqual(len(rows), 1, "expected one audit subcategory")
-                    mask = int(rows[0][-1])
-                    self.assertIn(mask, range(4))
-                    if not mask & 2:
+                    settings = {"No Auditing", "Success", "Failure", "Success and Failure"}
+                    selected = settings.intersection(cell.strip() for cell in rows[0])
+                    self.assertEqual(len(selected), 1, "unrecognized audit setting")
+                    if selected.pop() in {"No Auditing", "Success"}:
                         self.addCleanup(subprocess.run, ["auditpol", "/set", category, "/failure:disable"],
                                         check=True, timeout=5)
                         subprocess.run(["auditpol", "/set", category, "/failure:enable"],
