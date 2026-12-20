@@ -117,8 +117,11 @@ class OwnerLoss(unittest.TestCase):
                     with self.subTest(flow="permitted control"):
                         self.assertGreater(matching_flow_events(5156, control_start, port, control.pid, control_address)[0], 0)
                 since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-                restricted = subprocess.run([exe, str(fixture), port], stdout=subprocess.PIPE,
+                restricted = subprocess.run([exe, str(fixture), port], capture_output=True,
                                             text=True, timeout=15)
+                self.assertIn("Suspended probe token: zero capability SIDs", restricted.stderr.splitlines(),
+                              "launcher did not confirm the effective capability list")
+                print("Verified suspended probe has zero capability SIDs")
                 self.assertFalse((fixture / "output").exists())
                 listener.setblocking(False)
                 with self.assertRaises(BlockingIOError):
