@@ -5,6 +5,7 @@ import hashlib
 import json
 import pathlib
 import re
+import tempfile
 import subprocess
 import sys
 
@@ -60,7 +61,11 @@ def main():
     encoded = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
     template = (ROOT / "observatory" / "public_template.html").read_text(encoding="utf-8")
     assert template.count("__EDEN_DATA__") == 1
-    (ROOT / "docs" / "index.html").write_text(template.replace("__EDEN_DATA__", encoded), encoding="utf-8")
+    destination = ROOT / "docs" / "index.html"
+    with tempfile.TemporaryDirectory(dir=destination.parent) as staging:
+        candidate = pathlib.Path(staging) / "index.html"
+        candidate.write_text(template.replace("__EDEN_DATA__", encoded), encoding="utf-8")
+        candidate.replace(destination)
     print(f"Generated docs/index.html: {len(recordings)} recordings, {len(entries)} development logs, source {actual}")
 
 if __name__ == "__main__":
