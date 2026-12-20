@@ -379,12 +379,14 @@ print((time.process_time() - cpu) / (time.perf_counter() - start))
             for attempt in range(3):
                 with self.subTest(attempt=attempt + 1):
                     control.reset()
+                    previous_owner = control.worker
                     observed = []
                     start = time.perf_counter()
 
                     def timed_poll(process):
                         code = original_poll(process)
-                        if process is control.worker and code is not None and not observed:
+                        if (process is control.worker and process is not previous_owner
+                                and code is not None and not observed):
                             observed.append(time.perf_counter() - start)
                         return code
 
