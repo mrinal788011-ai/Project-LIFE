@@ -2,6 +2,7 @@ name: Windows supervisor
 on:
   push:
     paths:
+      - 'life/windows_container_smoke.cpp'
       - 'life/windows_owner.py'
       - 'life/windows_drain.py'
       - 'life/test_windows_owner.py'
