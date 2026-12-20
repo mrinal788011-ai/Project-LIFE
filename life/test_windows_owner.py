@@ -399,6 +399,14 @@ print((time.process_time() - cpu) / (time.perf_counter() - start))
             self.assertTrue(control.latched)
             self.assertIsNone(control._job)
             self.assertIsNotNone(control.worker.poll())
+            stopped_owner = control.worker
+            with self.assertRaisesRegex(RuntimeError, "Start blocked"):
+                control.start([sys.executable, "-V"])
+            self.assertIs(control.worker, stopped_owner)
+            self.assertTrue(control.latched)
+            control.reset()
+            control.start([sys.executable, "-c", "pass"])
+            self.assertEqual(control.worker.wait(timeout=5), 0)
         finally:
             control.emergency_stop()
 
