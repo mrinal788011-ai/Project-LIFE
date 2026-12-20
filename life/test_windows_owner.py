@@ -51,9 +51,10 @@ class OwnerLoss(unittest.TestCase):
                     category = "/subcategory:{0CCE9226-69AE-11D9-BED3-505054503030}"
                     report = subprocess.check_output(["auditpol", "/get", category, "/r"],
                                                      text=True, timeout=5)
-                    rows = list(csv.reader(io.StringIO(report)))
-                    self.assertEqual(len(rows), 2, "expected one audit subcategory")
-                    mask = int(rows[1][-1])
+                    rows = [row for row in csv.reader(io.StringIO(report))
+                            if category.split(":", 1)[1].lower() in (cell.lower() for cell in row)]
+                    self.assertEqual(len(rows), 1, "expected one audit subcategory")
+                    mask = int(rows[0][-1])
                     self.assertIn(mask, range(4))
                     if not mask & 2:
                         self.addCleanup(subprocess.run, ["auditpol", "/set", category, "/failure:disable"],
