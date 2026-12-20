@@ -127,8 +127,10 @@ class OwnerLoss(unittest.TestCase):
                                             capture_output=True, text=True, timeout=5)
                     if policy.returncode == 0:
                         print(policy.stdout.strip())
-                    pid = int(restricted.stdout.strip())
-                    matches = matching_flow_events(5157, since, port, pid)
+                    pid, source_port = map(int, restricted.stdout.split())
+                    print(f"Trusted TCP table identified restricted socket: {bool(source_port)}")
+                    restricted_peer = ("127.0.0.1", source_port) if source_port else None
+                    matches = matching_flow_events(5157, since, port, pid, restricted_peer)
                     print(f"Explicit WFP outbound block records for restricted flow: {matches}")
                     self.assertGreater(matches, 0, "loopback timeout has no matching WFP denial")
                 else:

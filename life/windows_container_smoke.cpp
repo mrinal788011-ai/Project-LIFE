@@ -2,6 +2,8 @@
 #define _WIN32_WINNT 0x0A00
 #include <winsock2.h>
 #include <windows.h>
+#include <iphlpapi.h>
+#pragma comment(lib, "iphlpapi.lib")
 #pragma comment(lib, "ws2_32.lib")
 #include <userenv.h>
 #include <cstdio>
@@ -77,6 +79,31 @@ static int probe_loopback(unsigned short port) {
     return result;
 }
 
+// Only the trusted launcher reads the table. Keep the observed port local to this test.
+static unsigned short observe_source(const PROCESS_INFORMATION& child, unsigned short destination) {
+    std::vector<DWORD> buffer(16384);
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        DWORD bytes = static_cast<DWORD>(buffer.size() * sizeof(DWORD));
+        DWORD status = GetExtendedTcpTable(buffer.data(), &bytes, FALSE, AF_INET,
+                                           TCP_TABLE_OWNER_PID_CONNECTIONS, 0);
+        if (status == ERROR_INSUFFICIENT_BUFFER && bytes <= 1024 * 1024) {
+            buffer.resize((bytes + sizeof(DWORD) - 1) / sizeof(DWORD));
+        } else if (status == NO_ERROR) {
+            auto table = reinterpret_cast<const MIB_TCPTABLE_OWNER_PID*>(buffer.data());
+            for (DWORD i = 0; i < table->dwNumEntries; ++i) {
+                const auto& row = table->table[i];
+                if (row.dwOwningPid == child.dwProcessId &&
+                    row.dwLocalAddr == htonl(INADDR_LOOPBACK) &&
+                    row.dwRemoteAddr == htonl(INADDR_LOOPBACK) &&
+                    ntohs(static_cast<u_short>(row.dwRemotePort)) == destination)
+                    return ntohs(static_cast<u_short>(row.dwLocalPort));
+            }
+        } else break;
+        if (WaitForSingleObject(child.hProcess, 20) != WAIT_TIMEOUT) break;
+    }
+    return 0;
+}
+
 int wmain(int argc, wchar_t** argv) {
     if (argc == 4 && std::wstring(argv[1]) == L"--probe") {
         int files = probe_files(argv[2]);
@@ -119,12 +146,13 @@ int wmain(int argc, wchar_t** argv) {
         CreateProcessW(exe.c_str(), &command[0], nullptr, nullptr, FALSE,
                        EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW,
                        nullptr, system, &startup.StartupInfo, &child)) {
-        std::printf("%lu\n", child.dwProcessId);
+        unsigned short source = 0;
         HANDLE token{};
         DWORD flag = 0, size = 0, code = 0;
         if (OpenProcessToken(child.hProcess, TOKEN_QUERY, &token)) {
             if (GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
                 && size == sizeof(flag) && flag == 1 && ResumeThread(child.hThread) != DWORD(-1)
+                && ((source = observe_source(child, static_cast<unsigned short>(_wtoi(argv[2])))), true)
                 && WaitForSingleObject(child.hProcess, 3000) == WAIT_OBJECT_0
                 && GetExitCodeProcess(child.hProcess, &code)) {
                 if (code == 7) result = 0;
@@ -137,6 +165,7 @@ int wmain(int argc, wchar_t** argv) {
             TerminateProcess(child.hProcess, 1);
             WaitForSingleObject(child.hProcess, 3000);
         }
+        std::printf("%lu %u\n", child.dwProcessId, static_cast<unsigned>(source));
         CloseHandle(child.hThread);
         CloseHandle(child.hProcess);
     }
