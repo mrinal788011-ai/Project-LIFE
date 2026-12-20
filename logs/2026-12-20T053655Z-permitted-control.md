@@ -1,0 +1,7 @@
+# Windows permitted-flow calibration | 2026-12-20 05:36:55 UTC
+
+[Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/a3a03c253f2db63b2133a43f25fa96a772414172) · [Native job](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50586720906/job/156091493874) · [Microsoft permitted-flow schema](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5156)
+
+The trusted listener received the unrestricted marker. On the second read the shared audit reader found two endpoint candidates for event 5156 and exactly one matching the observed client PID, probe executable and outbound direction. Each of four 5157 reads found one denial endpoint candidate with zero matching identity or direction fields. The reader can identify the known outbound client. The denied flow still lacks equivalent attribution. Next correlate the receiver-side event with the trusted listener PID and paired socket endpoints using a parent-observed control. Retain the child-specific acceptance requirement; persistent execution remains gated.
+
+Both race tests passed in 0.291 s. The owner suite ran 14 tests in 28.477 s with one failure at denial attribution. Seven finite recordings passed 224 local replay event checks using DOM mocks. The [public deployment](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50054711583/job/154310094182) succeeded on December 17 at 12:39:07 UTC and is retained.
