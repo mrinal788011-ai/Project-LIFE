@@ -1,0 +1,7 @@
+# Observable testimony outcomes | 2026-12-20 12:34:51 UTC
+
+[Implementation and regression test](https://github.com/mrinal788011-ai/Project-LIFE/commit/db74b0a2e4c4657bbd39333011209685bdbf3b3b) · [Social learning requirements](../docs/EDEN_SOCIAL_LEARNING.md)
+
+The local Observatory now compares confirmed, contradicted and unchecked delivered claims. A receiver verifies a claim only by visiting its cell. Tests independently reconstruct the displayed counts from recorded action, claim and observation for every policy. In the finite two-cell scenario, honest reporting yielded 13 confirmed, zero contradicted and 19 unchecked claims. Shuffled reporting yielded 8, 5 and 19 respectively. These are single-world scripted receiver comparisons. They do not estimate transfer or general trustworthiness. Seven freshly generated recordings passed all 224 event checks with DOM mocks.
+
+The [last native job](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50619575871/job/156193915642) had one failure among 14 owner tests at the direct outbound denial assertion. This run made no Windows change. Persistent execution remains gated. Next test direct outbound enforcement against a separate trusted local destination with a matched permitted control. Retain the [public Pages deployment](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50054711583/job/154310094182) verified December 17 at 12:39:07 UTC.
