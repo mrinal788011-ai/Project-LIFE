@@ -10,16 +10,25 @@ def observation(position, food, local):
     return position, tuple(sorted(food))
 
 
-def run(seed=42, episodes=100, *, local=False):
+def food_layout(seed=None):
+    if seed is None:
+        return {(0, 4), (4, 0), (2, 2)}
+    cells = [(x, y) for x in range(5) for y in range(5)
+             if (x, y) not in ((0, 0), (4, 4))]
+    return set(random.Random(seed).sample(cells, 3))
+
+
+def run(seed=42, episodes=100, *, local=False, layout_seed=None):
     if not 1 <= episodes <= 500:
         raise ValueError("episodes out of bounds")
     rng = [random.Random(seed), random.Random(seed+1)]
     q = [defaultdict(lambda: [0.0]*4) for _ in rng]
     moves = [(0,1),(1,0),(0,-1),(-1,0)]
     totals = [[],[]]
+    initial_food = food_layout(layout_seed)
     for ep in range(episodes):
         pos = [(0,0),(4,4)]
-        food = {(0,4),(4,0),(2,2)}
+        food = initial_food.copy()
         gathered = [0,0]
         for t in range(40):
             for i in (t%2,1-t%2):
@@ -44,4 +53,6 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", action="store_true", help="observe food within one grid move")
-    print(run(local=parser.parse_args().local))
+    parser.add_argument("--layout-seed", type=int, help="place three food items on a reproducible map")
+    args = parser.parse_args()
+    print(run(local=args.local, layout_seed=args.layout_seed))
