@@ -1,0 +1,7 @@
+# Temporary receiver errors can silence both NPCs
+
+2026-12-21 17:26:00 UTC. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/49125046be0e0a53672cbfb74a2054ca23016d96). Ran python -m life.evaluate_sender_costs --temporary-errors. Evaluation worlds 1400–1463, 64 ticks each, cost 30. The receiver inverted four deliveries, at zero-based indices 8,9,16,17 or 8,9,10,11, with literal interpretation afterward. Each sender experiences two errors in both schedules. Only the clustered schedule makes them consecutive for each sender.
+
+For isolated errors, feedback-stop and always-send both scored 261120 on 4096 messages. For clustered errors, feedback-stop scored 199960 on 768 messages, while always-send scored 261120 on 4096. Silence scored 208800 in both. The clustered errors suppressed 3328 subsequent useful messages across 64 worlds. The existing --paired run completed with learned total 103400. Next compare a capped, sender-local verification message after a cooldown against both permanent reversal and temporary noise. The emergency supervisor remains independent of this communication policy. [Prior permanent reversal experiment](2026-12-21T162613Z-sender-feedback-stop.md).
+
+Persistent release remains blocked by the [Windows outbound permit](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50770327593/job/156671166094). No new native Windows execution this run.
