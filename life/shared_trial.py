@@ -2,7 +2,15 @@
 import random
 from collections import defaultdict
 
-def run(seed=42, episodes=100):
+def observation(position, food, local):
+    if local:
+        x, y = position
+        visible = ((fx, fy) for fx, fy in food if abs(fx-x) + abs(fy-y) <= 1)
+        return position, tuple(sorted(visible))
+    return position, tuple(sorted(food))
+
+
+def run(seed=42, episodes=100, *, local=False):
     if not 1 <= episodes <= 500:
         raise ValueError("episodes out of bounds")
     rng = [random.Random(seed), random.Random(seed+1)]
@@ -15,14 +23,14 @@ def run(seed=42, episodes=100):
         gathered = [0,0]
         for t in range(40):
             for i in (t%2,1-t%2):
-                state = (pos[i], tuple(sorted(food)))
+                state = observation(pos[i], food, local)
                 a = rng[i].randrange(4) if rng[i].random()<.2 else rng[i].choice([j for j,v in enumerate(q[i][state]) if v==max(q[i][state])])
                 x,y = pos[i]; dx,dy = moves[a]
                 pos[i] = (max(0,min(4,x+dx)),max(0,min(4,y+dy)))
                 hit = pos[i] in food
                 if hit:
                     food.remove(pos[i]); gathered[i]+=1
-                nxt = (pos[i],tuple(sorted(food)))
+                nxt = observation(pos[i], food, local)
                 reward = 5 if hit else -.1
                 terminal = not food or t==39
                 q[i][state][a] += .3*(reward+(0 if terminal else .9*max(q[i][nxt]))-q[i][state][a])
@@ -33,4 +41,7 @@ def run(seed=42, episodes=100):
     return {name: {"early":sum(totals[i][:10]),"late":sum(totals[i][-10:]),"states":len(q[i])} for i,name in enumerate(("Adam","Eve"))}
 
 if __name__ == "__main__":
-    print(run())
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--local", action="store_true", help="observe food within one grid move")
+    print(run(local=parser.parse_args().local))
