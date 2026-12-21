@@ -177,6 +177,10 @@ Development log commit 72bbe8cfd2dab850c09372598755fdce9fca4008 reports `python 
 
 Cao et al. [43] establish monitored UCB with change detection and exploration for piecewise-stationary bandits; this is prior art, not a LIFE contribution or a guarantee for this environment. Proposed comparison: capped cooldown probes, permanent suppression, cost-aware script, and conventional recency/change-detection learners, with stationary, temporary-error and permanent-switch controls. Tune on separate seeds; measure paired whole-episode utility, false stops, recovery censoring, probe cost, CPU p95 latency and peak memory through the same engine-neutral bounded interface. Never permit a probe to bypass emergency stop or isolation. No commercial thresholds established. Independent execution blocked by git DNS failure (git ls-remote exit 128); no new empirical claims. Historical replay figures remain pending reproduction.
 
+### Evidence audit and reporting protocol (22 December 2026)
+
+The separate [temporary-error evidence record](evidence/2026-12-22-temporary-errors-audit.md) preserves source identifiers, developer-reported totals, arithmetic deductions and the failed independent retrieval command. The clustered feedback-stop total implies 2230 successful choices, including 1718 successful fallback choices over 3328 silent ticks; these are deductions, not new experimental observations. No confidence interval can be reconstructed from the aggregate alone. Following Henderson et al. [7], preserve seed-level outcomes, full configurations and matched baseline budgets. Use paired world-level resampling rather than treating dependent ticks as independent; report recovery censoring and whole-episode costs. This protocol is proposed, not validated. Independent reproduction remains pending (git DNS failure); existing safety and release gates remain unchanged.
+
 ## References
 [1] Bellemare et al. (2016). Unifying Count-Based Exploration and Intrinsic Motivation. NeurIPS. https://arxiv.org/abs/1606.01868
 [2] Pathak et al. (2019). Self-Supervised Exploration via Disagreement. ICML. https://proceedings.mlr.press/v97/pathak19a.html
@@ -187,7 +191,7 @@ Cao et al. [43] establish monitored UCB with change detection and exploration fo
 
 [6] Garivier, A., & Moulines, E. (2011). On Upper-Confidence Bound Policies for Switching Bandit Problems. Algorithmic Learning Theory, LNCS 6925, 174–188. https://doi.org/10.1007/978-3-642-24412-4_16
 
-[7] Henderson, P., Islam, R., Bachman, P., Pineau, J., Precup, D., & Meger, D. (2018). Deep Reinforcement Learning that Matters. AAAI 32(1). https://doi.org/10.1609/aaai.v32i1.11694
+[7] Henderson, P., Islam, R., Bachman, P., Pineau, J., Precup, D., & Meger, D. (2018). Deep Reinforcement Learning that Matters. AAAI 32(1), 3207–3214. https://doi.org/10.1609/aaai.v32i1.11694
 [8] Agarwal, R., Schwarzer, M., Castro, P. S., Courville, A. C., & Bellemare, M. (2021). Deep Reinforcement Learning at the Edge of the Statistical Precipice. NeurIPS 34. https://proceedings.neurips.cc/paper/2021/hash/f514cec81cb148559cf475e7426eed5e-Abstract.html
 
 [9] Cobbe, K., Klimov, O., Hesse, C., Kim, T., & Schulman, J. (2019). Quantifying Generalization in Reinforcement Learning. ICML, PMLR 97, 1282–1289. https://proceedings.mlr.press/v97/cobbe19a.html
