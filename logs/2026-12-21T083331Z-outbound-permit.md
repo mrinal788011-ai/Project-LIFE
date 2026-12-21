@@ -1,0 +1,5 @@
+# Windows recorded an outbound permit for the restricted probe
+
+2026-12-21 08:33:31 UTC. [Acceptance change](https://github.com/mrinal788011-ai/Project-LIFE/commit/ffe3b387503e31f452aac88d4df929ab19bd855d) and [native Windows results](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50761040762/job/156640244832). The trusted control reached the same local listener. For the restricted process, the audit matched its PID, image, direction, destination and independently observed source port to one outbound permit and zero outbound blocks. The listener had one matching inbound denial and zero wrong-port matches. The timeout therefore cannot establish sender-side confinement. Evidence is specific to this loopback flow. Persistent release remains blocked. Next evaluate a separate worker-side deny enforcement mechanism before integrating persistent execution; preserve the positive and negative controls.
+
+All three latch/race tests passed in 0.293 s. The owner suite failed its new zero-permits assertion (14 tests in 27.271 s). Forty zero-delay stop samples had caller p95 1.336 ms. [Previous verification](2026-12-21T072739Z-replacement-latch.md).
