@@ -1,0 +1,7 @@
+# Frozen sender transfer across receiver interpretations
+
+2026-12-21 12:27:49 UTC. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/3570476921c21638f2b456b2c72d15b79f11bab1). The optional training_receive callback lets a finite learned sender train against one receiver and evaluate against another. Existing calls retain their receiver in both phases. Tested all four combinations of literal and inverted interpretations of resource/hazard testimony. Evaluation seeds 900–963, training seed evaluation seed + 1000, training_ticks=64, evaluation rounds=32, message_cost=30. Literal picks the reported resource, inverted the opposite cell.
+
+Training/evaluation: literal/literal 141020 points and 1936 messages; literal/inverted -52580 and 1936; inverted/literal 100900 and zero; inverted/inverted 100900 and zero. Each condition covers 2048 evaluation ticks. All 128 same-receiver traces matched the prior call signature event for event. The frozen policy continued its trained behavior across the switch; this measures transfer loss, not online adaptation. Next test bounded updating against the frozen baseline with fixed post-switch exposure. [Scripted and silent controls](2026-12-21T113055Z-inverted-receiver.md).
+
+Windows outbound isolation remains a release blocker. [Native evidence](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50770327593/job/156671166094). No new Windows execution this run.
