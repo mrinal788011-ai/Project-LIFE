@@ -18,7 +18,20 @@ def food_layout(seed=None):
     return set(random.Random(seed).sample(cells, 3))
 
 
-def run(seed=42, episodes=100, *, local=False, layout_seed=None):
+def forage(state, moves, rng):
+    (x, y), visible = state
+    legal = []
+    targets = []
+    for action, (dx, dy) in enumerate(moves):
+        cell = (x + dx, y + dy)
+        if 0 <= cell[0] < 5 and 0 <= cell[1] < 5:
+            legal.append(action)
+            if cell in visible:
+                targets.append(action)
+    return rng.choice(targets or legal)
+
+
+def run(seed=42, episodes=100, *, local=False, layout_seed=None, scripted=False):
     if not 1 <= episodes <= 500:
         raise ValueError("episodes out of bounds")
     rng = [random.Random(seed), random.Random(seed+1)]
@@ -32,17 +45,21 @@ def run(seed=42, episodes=100, *, local=False, layout_seed=None):
         gathered = [0,0]
         for t in range(40):
             for i in (t%2,1-t%2):
-                state = observation(pos[i], food, local)
-                a = rng[i].randrange(4) if rng[i].random()<.2 else rng[i].choice([j for j,v in enumerate(q[i][state]) if v==max(q[i][state])])
+                state = observation(pos[i], food, local or scripted)
+                if scripted:
+                    a = forage(state, moves, rng[i])
+                else:
+                    a = rng[i].randrange(4) if rng[i].random()<.2 else rng[i].choice([j for j,v in enumerate(q[i][state]) if v==max(q[i][state])])
                 x,y = pos[i]; dx,dy = moves[a]
                 pos[i] = (max(0,min(4,x+dx)),max(0,min(4,y+dy)))
                 hit = pos[i] in food
                 if hit:
                     food.remove(pos[i]); gathered[i]+=1
-                nxt = observation(pos[i], food, local)
-                reward = 5 if hit else -.1
-                terminal = not food or t==39
-                q[i][state][a] += .3*(reward+(0 if terminal else .9*max(q[i][nxt]))-q[i][state][a])
+                if not scripted:
+                    nxt = observation(pos[i], food, local)
+                    reward = 5 if hit else -.1
+                    terminal = not food or t==39
+                    q[i][state][a] += .3*(reward+(0 if terminal else .9*max(q[i][nxt]))-q[i][state][a])
                 if not food: break
             if not food: break
         assert sum(gathered)<=3
@@ -54,5 +71,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", action="store_true", help="observe food within one grid move")
     parser.add_argument("--layout-seed", type=int, help="place three food items on a reproducible map")
+    parser.add_argument("--scripted", action="store_true", help="move to adjacent food or explore a legal neighbor")
     args = parser.parse_args()
-    print(run(local=args.local, layout_seed=args.layout_seed))
+    print(run(local=args.local, layout_seed=args.layout_seed, scripted=args.scripted))
