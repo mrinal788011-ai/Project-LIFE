@@ -81,13 +81,39 @@ def practice_utility():
                            retained=retained, worlds=64, points=points, messages=messages)
 
 
+def temporary_errors():
+    """Hold the number of mistaken deliveries fixed and vary their spacing."""
+    for pattern, mistakes in (("isolated", {8, 9, 16, 17}), ("clustered", {8, 9, 10, 11})):
+        for mode in ("feedback-stop", "cost-aware", "silent"):
+            messages = points = 0
+            for seed in range(1400, 1464):
+                deliveries = 0
+
+                def receive(cell, kind):
+                    nonlocal deliveries
+                    literal = cell if kind == "resource" else 1 - cell
+                    wrong = deliveries in mistakes
+                    deliveries += 1
+                    return 1 - literal if wrong else literal
+
+                events = trial(seed, mode, 64, message_cost=30, receive=receive)
+                messages += deliveries
+                points += sum(event["net_points"] for event in events)
+            yield dict(pattern=pattern, mode=mode, worlds=64, messages=messages, points=points)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--paired", action="store_true", help="repeat the 64-world comparison")
     group.add_argument("--receivers", action="store_true", help="compare literal and inverted receivers")
     group.add_argument("--practice-utility", action="store_true", help="include practice in post-transfer scores")
+    group.add_argument("--temporary-errors", action="store_true", help="compare isolated and clustered errors")
     args = parser.parse_args()
+    if args.temporary_errors:
+        for row in temporary_errors():
+            print(json.dumps(row))
+        raise SystemExit(0)
     if args.practice_utility:
         for row in practice_utility():
             print(json.dumps(row))
