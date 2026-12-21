@@ -31,16 +31,22 @@ def forage(state, moves, rng):
     return rng.choice(targets or legal)
 
 
-def run(seed=42, episodes=100, *, local=False, layout_seed=None, scripted=False, evaluation_layout=None):
+def run(seed=42, episodes=100, *, local=False, layout_seed=None, scripted=False, evaluation_layout=None, training_layouts=1):
     if not 1 <= episodes <= 500:
         raise ValueError("episodes out of bounds")
     rng = [random.Random(seed), random.Random(seed+1)]
     q = [defaultdict(lambda: [0.0]*4) for _ in rng]
     moves = [(0,1),(1,0),(0,-1),(-1,0)]
     totals = [[],[]]
-    initial_food = food_layout(layout_seed)
+    if not 1 <= training_layouts <= min(32, episodes):
+        raise ValueError('training layout count exceeds bounds')
+    if training_layouts > 1 and layout_seed is None:
+        raise ValueError('multiple training layouts require a starting seed')
+    layouts = [food_layout(layout_seed)]
+    if training_layouts > 1:
+        layouts.extend(food_layout(layout_seed + i) for i in range(1, training_layouts))
     held_out = evaluation_layout is not None
-    if held_out and food_layout(evaluation_layout) == initial_food:
+    if held_out and food_layout(evaluation_layout) in layouts:
         raise ValueError("evaluation layout must differ from training layout")
     for ep in range(episodes + (10 if held_out else 0)):
         frozen = ep >= episodes
@@ -49,7 +55,7 @@ def run(seed=42, episodes=100, *, local=False, layout_seed=None, scripted=False,
             totals = [[], []]
             rng = [random.Random(seed), random.Random(seed+1)]
         pos = [(0,0),(4,4)]
-        food = initial_food.copy()
+        food = (initial_food if frozen else layouts[ep % training_layouts]).copy()
         gathered = [0,0]
         for t in range(40):
             for i in (t%2,1-t%2):
@@ -84,6 +90,7 @@ if __name__ == "__main__":
     parser.add_argument("--layout-seed", type=int, help="place three food items on a reproducible map")
     parser.add_argument("--scripted", action="store_true", help="move to adjacent food or explore a legal neighbor")
     parser.add_argument("--evaluation-layout", type=int, help="report ten frozen episodes on a different layout")
+    parser.add_argument('--training-layouts', type=int, default=1, help='cycle through consecutive training layout seeds')
     args = parser.parse_args()
     print(run(local=args.local, layout_seed=args.layout_seed, scripted=args.scripted,
-              evaluation_layout=args.evaluation_layout))
+              evaluation_layout=args.evaluation_layout, training_layouts=args.training_layouts))
