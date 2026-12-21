@@ -38,10 +38,36 @@ def paired_comparison():
     return dict(worlds=64, cost=50, totals=totals, learned_vs=comparisons)
 
 
+def receiver_comparison():
+    """Compare held-out sender decisions under two fixed message interpretations."""
+    def inverted(cell, kind):
+        return 1 - cell if kind == "resource" else cell
+
+    for receiver, interpret in (("literal", None), ("inverted", inverted)):
+        for mode in ("learned", "cost-aware", "silent"):
+            points = messages = successes = 0
+            for seed in range(900, 964):
+                training = seed + 1000 if mode == "learned" else None
+                events = trial(seed, mode, 32, message_cost=30, receive=interpret,
+                               training_seed=training, training_ticks=64)
+                points += sum(event["net_points"] for event in events)
+                messages += sum(event["sent"] is not None for event in events)
+                successes += sum(event["success"] for event in events)
+            yield dict(receiver=receiver, mode=mode, worlds=64, cost=30,
+                       points=points, messages=messages, successes=successes)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--paired", action="store_true", help="repeat the 64-world comparison")
-    if parser.parse_args().paired:
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--paired", action="store_true", help="repeat the 64-world comparison")
+    group.add_argument("--receivers", action="store_true", help="compare literal and inverted receivers")
+    args = parser.parse_args()
+    if args.receivers:
+        for row in receiver_comparison():
+            print(json.dumps(row))
+        raise SystemExit(0)
+    if args.paired:
         print(json.dumps(paired_comparison()))
         raise SystemExit(0)
     for row in evaluate():
