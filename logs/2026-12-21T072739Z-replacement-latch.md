@@ -1,0 +1,5 @@
+# Replacement supervisor requires manual reset
+
+2026-12-21 07:27:39 UTC. [Regression test](https://github.com/mrinal788011-ai/Project-LIFE/commit/d2779629cdf12979e2c11f43d8f6ea1ee2ab336e) exercises a real trusted worker, stops it, observes exit, then checks both supervisor instances reject launch and remain latched. Initial partial checkout lacked the POSIX worker. After restoring it, the existing race test rejected an intentional cancellation. Updated its POSIX exception check and retained exit and latch assertions. Five consecutive Linux suite runs passed (15 test executions).
+
+[Windows job](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50751274033/job/156608550188): three race/latch tests passed in 0.310 s. Owner suite ran 14 in 29.239 s; the loopback timeout still had zero matching outbound WFP denial events. Stop benchmark, 40 calls per delay: caller p95 1.495 ms at zero injected delay, 27.933 ms at 25 ms and 78.316 ms at 75 ms. Persistent release remains blocked. Next distinguish a sender-side denial from a listener-side drop with a trusted local destination and a matched positive control.
