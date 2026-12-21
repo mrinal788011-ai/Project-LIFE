@@ -1,0 +1,7 @@
+# Suppressing communication after observed failures
+
+2026-12-21 16:26:13 UTC. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/f58e6f23846d0dc4ef8a091cb5b92faf5fc1724b). The feedback-stop scripted comparator sends below cost 50 until two consecutive unsuccessful sent outcomes for that sender. Adam and Eve track their own counts. Success clears a sender's count. Suppression lasts until the finite episode ends. This channel decision is independent of the emergency supervisor.
+
+Evaluation seeds 1300–1363, 64 ticks, cost 30. Receiver was literal throughout or reversed after the first 8, 24 or 48 deliveries. No switch signal was passed to either sender. In that order, total scores for feedback-stop: 286720, 194260, 217240, 246760. Cost-aware always-send: 286720, -71680, 30720, 184320. Silent: 203900 in every condition. All 256 feedback traces satisfied the expected message count (64 stable, otherwise boundary plus four). The early switch still lost to silence. Perfectly reliable receivers before the switch cannot measure noise-driven false stops; next vary isolated versus clustered receiver mistakes and measure lost useful messages. [Practice-cost control](2026-12-21T152721Z-full-practice-cost.md).
+
+Persistent release remains blocked by the [Windows outbound permit](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50770327593/job/156671166094). No native Windows execution this cycle.
