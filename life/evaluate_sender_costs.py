@@ -57,12 +57,41 @@ def receiver_comparison():
                        points=points, messages=messages, successes=successes)
 
 
+def practice_utility():
+    """Score every post-transfer tick, including the cost of balanced practice."""
+    def literal(cell, kind):
+        return cell if kind == "resource" else 1 - cell
+
+    def inverted(cell, kind):
+        return 1 - literal(cell, kind)
+
+    for train in (literal, inverted):
+        for receive in (literal, inverted):
+            for practice, retained in ((0, None), (32, 64), (32, 16), (32, 0)):
+                points = messages = successes = 0
+                for seed in range(1200, 1264):
+                    events = trial(seed, "learned", 64, message_cost=30, training_seed=seed + 1000,
+                                   training_ticks=64, training_receive=train, receive=receive,
+                                   practice_ticks=practice, retained_training_ticks=retained)
+                    points += sum(event["net_points"] for event in events)
+                    successes += sum(event["success"] for event in events)
+                    messages += sum(event["sent"] is not None for event in events)
+                assert points == 100 * successes - 30 * messages
+                yield dict(training=train.__name__, receiver=receive.__name__, practice=practice,
+                           retained=retained, worlds=64, points=points, messages=messages)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--paired", action="store_true", help="repeat the 64-world comparison")
     group.add_argument("--receivers", action="store_true", help="compare literal and inverted receivers")
+    group.add_argument("--practice-utility", action="store_true", help="include practice in post-transfer scores")
     args = parser.parse_args()
+    if args.practice_utility:
+        for row in practice_utility():
+            print(json.dumps(row))
+        raise SystemExit(0)
     if args.receivers:
         for row in receiver_comparison():
             print(json.dumps(row))
