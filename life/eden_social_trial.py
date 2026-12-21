@@ -22,7 +22,7 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
         raise ValueError("training_ticks must be 16, 32 or 64")
     if type(message_cost) is not int or not 0 <= message_cost <= 100:
         raise ValueError("message_cost must be an integer from 0 through 100")
-    if mode not in ("silent", "honest", "shuffled", "resource-only", "learned") or not 1 <= rounds <= 64:
+    if mode not in ("silent", "honest", "shuffled", "resource-only", "cost-aware", "learned") or not 1 <= rounds <= 64:
         raise ValueError("invalid trial bounds")
     world, adam, eve, noise = (random.Random(seed * 4 + i) for i in range(4))
     policies = {"Adam": adam, "Eve": eve}
@@ -53,6 +53,9 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
         destination = fallback
         phase = "scripted"
         send = mode in ("honest", "shuffled") or (mode == "resource-only" and kind == "resource")
+        if mode == "cost-aware":
+            # Honest delivery gains 50 expected points over a uniform fallback.
+            send = message_cost < 50
         prior_rewards = None
         if mode == "learned":
             phase = "training" if training_seed is None and tick < training_ticks else "evaluation"
@@ -105,7 +108,7 @@ def replay(events):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--mode", choices=("silent", "honest", "shuffled", "resource-only", "learned"), default="honest")
+    parser.add_argument("--mode", choices=("silent", "honest", "shuffled", "resource-only", "cost-aware", "learned"), default="honest")
     parser.add_argument("--message-cost", type=int, choices=range(101), metavar="0..100",
                         default=0, help="points charged per message (success earns 100)")
     parser.add_argument("--training-seed", type=int, help="train learned senders in a separate world")

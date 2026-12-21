@@ -16,7 +16,7 @@ def evaluate():
         honest = pooled_score("honest", cost)
         silent = pooled_score("silent", cost)
         scores = [pooled_score("learned", cost, seed) for seed in range(8)]
-        yield dict(cost=cost, honest=honest, silent=silent, learned=scores,
+        yield dict(cost=cost, honest=honest, silent=silent, cost_aware=pooled_score("cost-aware", cost), learned=scores,
                    below_best=sum(score < max(honest, silent) for score in scores))
 
 
