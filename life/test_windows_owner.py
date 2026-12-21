@@ -121,7 +121,8 @@ class OwnerLoss(unittest.TestCase):
                                             text=True, timeout=15)
                 self.assertIn("Suspended probe token: zero capability SIDs", restricted.stderr.splitlines(),
                               "launcher did not confirm the effective capability list")
-                print("Verified suspended probe has zero capability SIDs")
+                self.assertIn("Suspended probe token: expected profile SID", restricted.stderr.splitlines())
+                print("Verified suspended probe profile SID and zero capability SIDs")
                 self.assertFalse((fixture / "output").exists())
                 listener.setblocking(False)
                 with self.assertRaises(BlockingIOError):

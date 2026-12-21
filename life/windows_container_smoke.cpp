@@ -156,7 +156,17 @@ int wmain(int argc, wchar_t** argv) {
                 sizeof(capabilities), &capability_bytes) && capability_bytes >= sizeof(DWORD)
                 && capabilities.GroupCount == 0;
             if (empty_capabilities) std::fprintf(stderr, "Suspended probe token: zero capability SIDs\n");
-            if (empty_capabilities && GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
+            alignas(TOKEN_APPCONTAINER_INFORMATION) BYTE identity[
+                sizeof(TOKEN_APPCONTAINER_INFORMATION) + SECURITY_MAX_SID_SIZE]{};
+            DWORD identity_bytes = 0;
+            bool expected_profile = GetTokenInformation(token, TokenAppContainerSid, identity,
+                sizeof(identity), &identity_bytes) && identity_bytes >= sizeof(TOKEN_APPCONTAINER_INFORMATION);
+            if (expected_profile) {
+                PSID actual = reinterpret_cast<TOKEN_APPCONTAINER_INFORMATION*>(identity)->TokenAppContainer;
+                expected_profile = actual && IsValidSid(actual) && EqualSid(actual, sid);
+            }
+            if (expected_profile) std::fprintf(stderr, "Suspended probe token: expected profile SID\n");
+            if (expected_profile && empty_capabilities && GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
                 && size == sizeof(flag) && flag == 1 && ResumeThread(child.hThread) != DWORD(-1)
                 && ((source = observe_source(child, static_cast<unsigned short>(_wtoi(argv[2])))), true)
                 && WaitForSingleObject(child.hProcess, 3000) == WAIT_OBJECT_0
