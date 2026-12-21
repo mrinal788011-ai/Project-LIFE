@@ -16,7 +16,7 @@ class Claim:
     provenance: str = "direct"
 
 
-def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0):
+def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0, retained_training_ticks=None):
     """Score a successful choice at 100 points and charge each sent message once."""
     if type(training_ticks) is not int or training_ticks not in (16, 32, 64):
         raise ValueError("training_ticks must be 16, 32 or 64")
@@ -28,6 +28,11 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
         raise ValueError("practice_ticks must be 0, 4, 8, 16 or 32")
     if practice_ticks and (training_seed is None or practice_ticks >= rounds):
         raise ValueError("post-transfer practice requires training and subsequent evaluation")
+    if retained_training_ticks is not None:
+        if type(retained_training_ticks) is not int or retained_training_ticks not in range(0, training_ticks + 1, 4):
+            raise ValueError("retained training ticks must be whole four-tick blocks within training")
+        if not practice_ticks:
+            raise ValueError("partial training history requires post-transfer practice")
     world, adam, eve, noise = (random.Random(seed * 4 + i) for i in range(4))
     policies = {"Adam": adam, "Eve": eve}
     resources = [world.randrange(2) for _ in range(rounds)]
@@ -44,6 +49,8 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
         training = trial(training_seed, "learned", training_ticks, message_cost=message_cost,
                          receive=receive if training_receive is None else training_receive,
                          training_ticks=training_ticks)
+        if retained_training_ticks is not None:
+            training = training[training_ticks - retained_training_ticks:]
         for event in training:
             sender = "Adam" if event["receiver"] == "Eve" else "Eve"
             totals[sender][int(event["sent"] is not None)] += event["net_points"]
