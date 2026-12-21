@@ -1,0 +1,7 @@
+# Sender transfer with equal practice and shorter reward history
+
+2026-12-21 14:31:58 UTC. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/3eba0bc177ffaf165323f98fd88fd47f1b345b2c). Optional retained_training_ticks imports only the last complete four-tick training blocks. Both senders retain equal samples for sending and silence. Practice length stays fixed. Default imports the full history.
+
+Evaluation seeds 1100–1163, training seed evaluation+1000, 64 training ticks, 32 practice ticks followed by 32 frozen ticks, cost 30. For retained training ticks 64/16/0, final-window net scores were 101200/108600/137580 for inverted→literal receivers, 87120/101200/101200 for literal→inverted, 142720/140240/137580 for stable literal, and 101200 for all stable inverted conditions. Inverted→literal message counts rose from 0 to 320 to 1744 of 2048. Each of 256 full-history control traces exactly matched the default API. These scores exclude the common practice window. The transfer boundary is supplied. Next compare full-episode utility and a bounded trigger that operates without the supplied change time. [Previous practice baseline](2026-12-21T132647Z-post-transfer-practice.md).
+
+Persistent release remains blocked by the [Windows outbound permit](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50770327593/job/156671166094). No new native verification this run.
