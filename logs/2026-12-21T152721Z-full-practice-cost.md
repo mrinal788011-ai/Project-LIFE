@@ -1,0 +1,7 @@
+# Whole-episode cost of sender practice
+
+2026-12-21 15:27:21 UTC. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/fb9448a76489454f4f79bf61d7b7e13e49a683e7). Ran python -m life.evaluate_sender_costs --practice-utility across held-out worlds 1200–1263, training seeds +1000. Each condition has 64 training ticks and 64 scored transfer ticks per world. All 16 aggregate scores passed the identity 100 × successful actions minus 30 × messages. Conditions share worlds. Scores below include practice.
+
+Frozen versus 32 practice ticks with zero retained prior rewards: literal to inverted -102000 versus 121680; inverted to literal 201800 versus 258120; stable literal 282000 versus 258120; stable inverted 201800 versus 121680. The stable inverted loss came with 1024 practice messages. Inverted to literal with equal practice but all 64 training ticks retained scored 224080. Discarding old evidence improved whole-episode utility after the switch at this horizon, but practicing on a schedule reduced utility in both stable controls. Next compare an observation-triggered policy against these controls without giving it the switch time. [Previous final-window benchmark](2026-12-21T143158Z-retained-rewards.md).
+
+Persistent release remains blocked by the [Windows outbound permit](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50770327593/job/156671166094). No native Windows execution this cycle.
