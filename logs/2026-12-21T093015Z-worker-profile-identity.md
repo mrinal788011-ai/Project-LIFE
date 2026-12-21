@@ -1,0 +1,5 @@
+# Verify the worker profile before its first instruction
+
+2026-12-21 09:30:15 UTC. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/dbbc49216750b0f6742df5e444b8e096b9b6c752) and [native Windows job](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/50770327593/job/156671166094). The finite launcher now checks the suspended child's TokenAppContainerSid against the SID returned when creating its disposable profile and requires equality before resuming. The Windows test confirmed the exact profile and empty capability list. This excludes a profile mismatch as the explanation for this probe's outbound permit.
+
+All three latch/race tests passed in 0.222 s. The owner suite ran 14 tests in 26.418 s and failed the outbound assertion: one matching permit, zero matching blocks. Stop timing across 40 calls at zero injected delay: caller p95 1.109 ms. [Previous control and audit](2026-12-21T083331Z-outbound-permit.md). Persistent release remains blocked. Next evaluate outbound denial scoped to this verified worker identity, preserving the reachable trusted control. No host filtering policy was changed.
