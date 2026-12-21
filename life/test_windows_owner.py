@@ -143,6 +143,10 @@ class OwnerLoss(unittest.TestCase):
                     print(f"Restricted listener comparison: observed={inbound}, wrong_port={negative}")
                     self.assertGreater(inbound, 0)
                     self.assertEqual(negative, 0)
+                    allowed, _, _ = matching_flow_events(
+                        5156, since, port, pid, restricted_peer)
+                    print(f"Restricted outbound audit: permitted={allowed}, blocked={matches}")
+                    self.assertEqual(allowed, 0, "restricted sender has a matching outbound permit")
                     print(f"Explicit WFP outbound block records for restricted flow: {matches}")
                     self.assertGreater(matches, 0, "loopback timeout has no matching WFP denial")
                 else:
