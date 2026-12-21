@@ -31,7 +31,7 @@ def forage(state, moves, rng):
     return rng.choice(targets or legal)
 
 
-def run(seed=42, episodes=100, *, local=False, layout_seed=None, scripted=False):
+def run(seed=42, episodes=100, *, local=False, layout_seed=None, scripted=False, evaluation_layout=None):
     if not 1 <= episodes <= 500:
         raise ValueError("episodes out of bounds")
     rng = [random.Random(seed), random.Random(seed+1)]
@@ -39,7 +39,15 @@ def run(seed=42, episodes=100, *, local=False, layout_seed=None, scripted=False)
     moves = [(0,1),(1,0),(0,-1),(-1,0)]
     totals = [[],[]]
     initial_food = food_layout(layout_seed)
-    for ep in range(episodes):
+    held_out = evaluation_layout is not None
+    if held_out and food_layout(evaluation_layout) == initial_food:
+        raise ValueError("evaluation layout must differ from training layout")
+    for ep in range(episodes + (10 if held_out else 0)):
+        frozen = ep >= episodes
+        if ep == episodes:
+            initial_food = food_layout(evaluation_layout)
+            totals = [[], []]
+            rng = [random.Random(seed), random.Random(seed+1)]
         pos = [(0,0),(4,4)]
         food = initial_food.copy()
         gathered = [0,0]
@@ -48,6 +56,9 @@ def run(seed=42, episodes=100, *, local=False, layout_seed=None, scripted=False)
                 state = observation(pos[i], food, local or scripted)
                 if scripted:
                     a = forage(state, moves, rng[i])
+                elif frozen:
+                    values = q[i].get(state, (0.0,) * 4)
+                    a = rng[i].choice([j for j, value in enumerate(values) if value == max(values)])
                 else:
                     a = rng[i].randrange(4) if rng[i].random()<.2 else rng[i].choice([j for j,v in enumerate(q[i][state]) if v==max(q[i][state])])
                 x,y = pos[i]; dx,dy = moves[a]
@@ -55,7 +66,7 @@ def run(seed=42, episodes=100, *, local=False, layout_seed=None, scripted=False)
                 hit = pos[i] in food
                 if hit:
                     food.remove(pos[i]); gathered[i]+=1
-                if not scripted:
+                if not scripted and not frozen:
                     nxt = observation(pos[i], food, local)
                     reward = 5 if hit else -.1
                     terminal = not food or t==39
@@ -72,5 +83,7 @@ if __name__ == "__main__":
     parser.add_argument("--local", action="store_true", help="observe food within one grid move")
     parser.add_argument("--layout-seed", type=int, help="place three food items on a reproducible map")
     parser.add_argument("--scripted", action="store_true", help="move to adjacent food or explore a legal neighbor")
+    parser.add_argument("--evaluation-layout", type=int, help="report ten frozen episodes on a different layout")
     args = parser.parse_args()
-    print(run(local=args.local, layout_seed=args.layout_seed, scripted=args.scripted))
+    print(run(local=args.local, layout_seed=args.layout_seed, scripted=args.scripted,
+              evaluation_layout=args.evaluation_layout))
