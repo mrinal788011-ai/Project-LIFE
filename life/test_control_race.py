@@ -10,6 +10,23 @@ from supervisor import Supervisor
 
 
 class StopDuringLaunch(unittest.TestCase):
+    def test_replacing_stopped_supervisor_requires_operator_reset(self):
+        command = [sys.executable, "-c", "import time; time.sleep(10)"]
+        first = Supervisor()
+        first.reset()
+        try:
+            first.start(command)
+        finally:
+            first.emergency_stop()
+        self.assertIsNotNone(first.worker.poll())
+        replacement = Supervisor()
+        for control in (first, replacement):
+            with self.assertRaisesRegex(RuntimeError, "Start blocked"):
+                control.start(command)
+            self.assertTrue(control.latched)
+        self.assertIsNone(replacement.worker)
+
+
     def test_pending_launch_is_stopped_and_stays_latched(self):
         control = Supervisor()
         control.reset()
@@ -39,7 +56,9 @@ class StopDuringLaunch(unittest.TestCase):
                 try:
                     launch.result(timeout=4)
                 except OSError as error:
-                    if sys.platform != "win32" or "Worker startup failed" not in str(error):
+                    if str(error) == "Worker startup canceled" and sys.platform != "win32":
+                        pass
+                    elif sys.platform != "win32" or "Worker startup failed" not in str(error):
                         raise
                 result = halt.result(timeout=4)
             self.assertIn(result["outcome"], ("terminated", "killed"))
