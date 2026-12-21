@@ -16,7 +16,7 @@ class Claim:
     provenance: str = "direct"
 
 
-def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16):
+def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None):
     """Score a successful choice at 100 points and charge each sent message once."""
     if type(training_ticks) is not int or training_ticks not in (16, 32, 64):
         raise ValueError("training_ticks must be 16, 32 or 64")
@@ -32,11 +32,14 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
     beliefs = {"Adam": {}, "Eve": {}}
     # Each four-tick block samples both actions once per sender.
     totals = {name: [0, 0] for name in policies}
+    if training_receive is not None and training_seed is None:
+        raise ValueError("a separate training receiver requires a training seed")
     if training_seed is not None:
         if mode != "learned" or min(training_seed, seed) < 0 or training_seed == seed:
             raise ValueError("transfer requires learned mode and distinct nonnegative seeds")
         training = trial(training_seed, "learned", training_ticks, message_cost=message_cost,
-                         receive=receive, training_ticks=training_ticks)
+                         receive=receive if training_receive is None else training_receive,
+                         training_ticks=training_ticks)
         for event in training:
             sender = "Adam" if event["receiver"] == "Eve" else "Eve"
             totals[sender][int(event["sent"] is not None)] += event["net_points"]
