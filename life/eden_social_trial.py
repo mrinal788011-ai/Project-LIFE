@@ -16,7 +16,7 @@ class Claim:
     provenance: str = "direct"
 
 
-def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None):
+def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0):
     """Score a successful choice at 100 points and charge each sent message once."""
     if type(training_ticks) is not int or training_ticks not in (16, 32, 64):
         raise ValueError("training_ticks must be 16, 32 or 64")
@@ -24,6 +24,10 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
         raise ValueError("message_cost must be an integer from 0 through 100")
     if mode not in ("silent", "honest", "shuffled", "resource-only", "cost-aware", "learned") or not 1 <= rounds <= 64:
         raise ValueError("invalid trial bounds")
+    if type(practice_ticks) is not int or practice_ticks not in (0, 4, 8, 16, 32):
+        raise ValueError("practice_ticks must be 0, 4, 8, 16 or 32")
+    if practice_ticks and (training_seed is None or practice_ticks >= rounds):
+        raise ValueError("post-transfer practice requires training and subsequent evaluation")
     world, adam, eve, noise = (random.Random(seed * 4 + i) for i in range(4))
     policies = {"Adam": adam, "Eve": eve}
     resources = [world.randrange(2) for _ in range(rounds)]
@@ -62,9 +66,11 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
         prior_rewards = None
         if mode == "learned":
             phase = "training" if training_seed is None and tick < training_ticks else "evaluation"
+            if tick < practice_ticks:
+                phase = "practice"
             silent_score, send_score = totals[sender]
             prior_rewards = {"silent": silent_score, "send": send_score}
-            send = bool((tick // 2) % 2) if phase == "training" else send_score > silent_score
+            send = bool((tick // 2) % 2) if phase in ("training", "practice") else send_score > silent_score
         if send:
             reported = shuffled[tick] if mode == "shuffled" else kind
             sent = Claim(sender, cell, kind, tick)
@@ -84,7 +90,7 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
                          "after": beliefs[receiver][destination]}
         cost = message_cost if sent else 0
         net_points = 100 * int(success) - cost
-        if phase == "training":
+        if phase in ("training", "practice"):
             totals[sender][int(send)] += net_points
         events.append(dict(sender=sender, prior_rewards=prior_rewards, training_seed=training_seed, world_seed=seed, phase=phase, mode=mode, tick=tick, receiver=receiver, sent=asdict(sent) if sent else None,
                            claim=asdict(claim) if claim else None,
