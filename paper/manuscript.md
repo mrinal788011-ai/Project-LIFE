@@ -199,6 +199,12 @@ Following Agarwal et al. [8], report uncertainty and distributions, not only poo
 
 Independent source transfer attempted using curl against the historical raw GitHub URL; exit 6, DNS resolution failure. No simulator execution in this run. See evidence/2026-12-22-log-recheck.md.
 
+### Cross-environment configuration freeze (22 December 2026)
+
+Patterson et al. [46] evaluate algorithms with a shared hyperparameter setting across environments. This is established prior art, not a LIFE novelty claim. For the bounded NPC demonstration, select a single configuration per policy using development environments and equal tuning budgets, then freeze it before evaluation on unseen schedule families. Report each family's paired utility difference separately, with an equally weighted family summary only where reward units are comparable. Keep historical seeds 1400–1463 as regression controls. A configuration that requires per-level retuning does not establish reusable engine-neutral adaptation. Record tuning interactions, CPU time, decision latency and peak memory; retain negative results. Safety supervisor and isolation remain independent of tuning. Acceptance thresholds are undecided.
+
+Rechecked the historical development log at 72bbe8cfd2dab850c09372598755fdce9fca4008 and trial blob 11e24e40cbe2b23953c5df84eceecc1c3243defb. The reported temporary-error totals remain pending independent reproduction. Actual command `git clone --no-checkout https://github.com/mrinal788011-ai/Project-LIFE.git repo` in /tmp/life-repro failed with exit 128 (Could not resolve host: github.com). No simulator execution or new measured results.
+
 ## References
 [1] Bellemare et al. (2016). Unifying Count-Based Exploration and Intrinsic Motivation. NeurIPS. https://arxiv.org/abs/1606.01868
 [2] Pathak et al. (2019). Self-Supervised Exploration via Disagreement. ICML. https://proceedings.mlr.press/v97/pathak19a.html
@@ -283,3 +289,5 @@ Independent source transfer attempted using curl against the historical raw GitH
 [44] Jia, S., Xie, Q., Kallus, N., & Frazier, P. I. (2023). Smooth Non-stationary Bandits. ICML, PMLR 202, 14930–14944. https://proceedings.mlr.press/v202/jia23c.html (official proceedings metadata and abstract verified 22 December 2026).
 
 [45] Zhao, P., Zhang, L., Jiang, Y., & Zhou, Z.-H. (2020). A Simple Approach for Non-stationary Linear Bandits. AISTATS, PMLR 108, 746–755. https://proceedings.mlr.press/v108/zhao20a.html ; author correction: https://arxiv.org/abs/2103.05324 (9 March 2021; proceedings and correction abstracts verified 22 December 2026).
+
+[46] Patterson, A., Neumann, S., Kumaraswamy, R., White, M., & White, A. (2024). Cross-environment Hyperparameter Tuning for Reinforcement Learning. Reinforcement Learning Journal, 5, 2298–2319. https://rlj.org/papers/patterson2024cross (official metadata and abstract verified 22 December 2026).
