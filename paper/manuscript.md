@@ -205,6 +205,10 @@ Patterson et al. [46] evaluate algorithms with a shared hyperparameter setting a
 
 Rechecked the historical development log at 72bbe8cfd2dab850c09372598755fdce9fca4008 and trial blob 11e24e40cbe2b23953c5df84eceecc1c3243defb. The reported temporary-error totals remain pending independent reproduction. Actual command `git clone --no-checkout https://github.com/mrinal788011-ai/Project-LIFE.git repo` in /tmp/life-repro failed with exit 128 (Could not resolve host: github.com). No simulator execution or new measured results.
 
+### Adaptive scripting comparator (23 December 2026)
+
+Spronck et al. [47] demonstrated online adaptation of weighted rule bases in simulated role-playing games and Neverwinter Nights. Runtime adaptation and practical game integration are therefore prior art. For LIFE Core, compare a bounded reward-updated rule-weight baseline with fixed scripts and conventional recency-based learning under identical observations, action masks, feedback and tuning budgets. Freeze configurations before held-out schedule-family tests. Report utility net of communication costs, recovery latency (including non-recovery), CPU decision latency and peak memory, and independent safety-stop compliance. Engine portability requires adapter trace equivalence, not merely an engine-neutral API. No performance or novelty claim follows from this proposed protocol. Historical delivery-indexed disturbances and aggregate-only outputs remain limitations; time-indexed disturbances and per-world traces are separate proposed tests.
+
 ## References
 [1] Bellemare et al. (2016). Unifying Count-Based Exploration and Intrinsic Motivation. NeurIPS. https://arxiv.org/abs/1606.01868
 [2] Pathak et al. (2019). Self-Supervised Exploration via Disagreement. ICML. https://proceedings.mlr.press/v97/pathak19a.html
@@ -291,3 +295,5 @@ Rechecked the historical development log at 72bbe8cfd2dab850c09372598755fdce9fca
 [45] Zhao, P., Zhang, L., Jiang, Y., & Zhou, Z.-H. (2020). A Simple Approach for Non-stationary Linear Bandits. AISTATS, PMLR 108, 746–755. https://proceedings.mlr.press/v108/zhao20a.html ; author correction: https://arxiv.org/abs/2103.05324 (9 March 2021; proceedings and correction abstracts verified 22 December 2026).
 
 [46] Patterson, A., Neumann, S., Kumaraswamy, R., White, M., & White, A. (2024). Cross-environment Hyperparameter Tuning for Reinforcement Learning. Reinforcement Learning Journal, 5, 2298–2319. https://rlj.org/papers/patterson2024cross (official metadata and abstract verified 22 December 2026).
+
+[47] Spronck, P., Ponsen, M., Sprinkhuizen-Kuyper, I., & Postma, E. (2006). Adaptive game AI with dynamic scripting. Machine Learning, 63, 217–248. https://doi.org/10.1007/s10994-006-6205-6 (author-hosted primary paper and Maastricht University peer-reviewed publication record checked 23 December 2026).
