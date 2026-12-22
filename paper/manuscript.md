@@ -191,6 +191,14 @@ Cao et al. [43] use explicit exploration and windowed change detection; a cooldo
 
 Independent retrieval retried on 22 December: git ls-remote https://github.com/mrinal788011-ai/Project-LIFE.git HEAD failed with DNS resolution error. No simulator execution or new measured results; historical totals remain pending reproduction.
 
+### Historical log recheck and statistical acceptance (22 December 2026)
+
+Direct inspection of development log commit 72bbe8cfd2dab850c09372598755fdce9fca4008 confirms the reported temporary-error totals above and a separate learned paired-run total of 103400. The latter is developer-reported, not independently reproduced. The log's description of 3328 suppressed useful messages is a counterfactual under literal delivery after the error cluster, not an observed count of successful messages. At the historical trial blob 11e24e40cbe2b23953c5df84eceecc1c3243defb, fallback decisions are sampled even when messages are sent. Consequently paired comparisons can preserve fallback randomness across policies. The historical seeds are regression controls, not fresh held-out tests.
+
+Following Agarwal et al. [8], report uncertainty and distributions, not only pooled totals. Proposed primary estimand: mean paired whole-episode utility difference versus the strongest scripted comparator selected on development worlds. Use 10000 world-level paired bootstrap resamples with a recorded RNG seed, report 95% percentile intervals and win/tie/loss counts, and retain failures. Treat schedule-family transfer as a separate test; do not infer population-wide generalization from a fixed schedule. These are proposed protocol choices, not results. For the bounded NPC application, separately measure CPU decision latency and memory on named hardware, deterministic adapter trace equivalence, and independent emergency-stop compliance. No commercial thresholds approved.
+
+Independent source transfer attempted using curl against the historical raw GitHub URL; exit 6, DNS resolution failure. No simulator execution in this run. See evidence/2026-12-22-log-recheck.md.
+
 ## References
 [1] Bellemare et al. (2016). Unifying Count-Based Exploration and Intrinsic Motivation. NeurIPS. https://arxiv.org/abs/1606.01868
 [2] Pathak et al. (2019). Self-Supervised Exploration via Disagreement. ICML. https://proceedings.mlr.press/v97/pathak19a.html
@@ -202,7 +210,7 @@ Independent retrieval retried on 22 December: git ls-remote https://github.com/m
 [6] Garivier, A., & Moulines, E. (2011). On Upper-Confidence Bound Policies for Switching Bandit Problems. Algorithmic Learning Theory, LNCS 6925, 174–188. https://doi.org/10.1007/978-3-642-24412-4_16
 
 [7] Henderson, P., Islam, R., Bachman, P., Pineau, J., Precup, D., & Meger, D. (2018). Deep Reinforcement Learning that Matters. AAAI 32(1), 3207–3214. https://doi.org/10.1609/aaai.v32i1.11694
-[8] Agarwal, R., Schwarzer, M., Castro, P. S., Courville, A. C., & Bellemare, M. (2021). Deep Reinforcement Learning at the Edge of the Statistical Precipice. NeurIPS 34. https://proceedings.neurips.cc/paper/2021/hash/f514cec81cb148559cf475e7426eed5e-Abstract.html
+[8] Agarwal, R., Schwarzer, M., Castro, P. S., Courville, A. C., & Bellemare, M. G. (2021). Deep Reinforcement Learning at the Edge of the Statistical Precipice. NeurIPS 34, 29304–29320. https://proceedings.neurips.cc/paper/2021/hash/f514cec81cb148559cf475e7426eed5e-Abstract.html
 
 [9] Cobbe, K., Klimov, O., Hesse, C., Kim, T., & Schulman, J. (2019). Quantifying Generalization in Reinforcement Learning. ICML, PMLR 97, 1282–1289. https://proceedings.mlr.press/v97/cobbe19a.html
 [10] Cobbe, K., Hesse, C., Hilton, J., & Schulman, J. (2020). Leveraging Procedural Generation to Benchmark Reinforcement Learning. ICML, PMLR 119, 2048–2056. https://proceedings.mlr.press/v119/cobbe20a.html
