@@ -37,6 +37,8 @@ class Supervisor:
                 raise RuntimeError('Start blocked')
             self._require_known_exit()
             if sys.platform == "win32":
+                # Keep every pre-grant failure latched, including receipt setup.
+                self.latched = True
                 if __package__:
                     from .windows_drain import DrainJob
                 else:
@@ -59,7 +61,8 @@ class Supervisor:
                     self._job = launch_job = DrainJob(self.worker.pid)
                     self.worker.stdin.write(b"AG")
                     self.worker.stdin.flush()
-                except OSError:
+                    self.latched = False
+                except (OSError, ValueError, TypeError):
                     self.latched = True
                     receipt_dir.cleanup()
                     if self.worker and self.worker.stdin:
