@@ -136,3 +136,50 @@ print(json.dumps(advance(load(sys.argv[1]), 16)))
                 self.assertIs(supervisor.worker, receipt[0])
             finally:
                 supervisor.emergency_stop()
+
+    def test_stop_after_first_new_tick_preserves_cursor(self):
+        import time
+        from life.retry_checkpoint_store import accept_supervised_segment
+
+        # Stretch one real tick boundary so even a slow controller can observe it.
+        probe = """import sys, time
+sys.path.insert(0, sys.argv[1])
+import retry_checkpoint as trial
+original = trial._trial_events
+def observed(*args, **kwargs):
+    for index, event in enumerate(original(*args, **kwargs)):
+        if index == 16:
+            print("first new tick", flush=True)
+            time.sleep(10)
+        yield event
+trial._trial_events = observed
+trial.advance({"schema": "eden.retry-two-bursts.v1", "seed": 1800, "next_tick": 16}, 4)
+"""
+        state = {"schema": "eden.retry-two-bursts.v1", "seed": 1800, "next_tick": 16}
+        source = Path(__file__).resolve().parents[1] / "life"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cursor.json"
+            capture = path.with_suffix(".out")
+            save(path, state)
+            previous = path.read_bytes()
+            supervisor = Supervisor()
+            supervisor.reset()
+            with capture.open("wb") as output:
+                try:
+                    receipt = supervisor.start([sys.executable, "-I", "-B", "-c", probe,
+                                                str(source)], stdout=output)
+                    deadline = time.monotonic() + 5
+                    while capture.stat().st_size == 0 and time.monotonic() < deadline:
+                        time.sleep(0.01)
+                    self.assertEqual(capture.read_bytes().strip(), b"first new tick")
+                    self.assertIsNone(receipt[0].poll())
+                    supervisor.emergency_stop()
+                    self.assertIsNotNone(receipt[0].poll())
+                    with capture.open("rb") as record, self.assertRaises(ValueError):
+                        accept_supervised_segment(supervisor, receipt, path, state, 4, record)
+                    with self.assertRaisesRegex(RuntimeError, "Start blocked"):
+                        launch_segment(supervisor, path, 4)
+                    self.assertEqual(path.read_bytes(), previous)
+                    self.assertIs(supervisor.worker, receipt[0])
+                finally:
+                    supervisor.emergency_stop()
