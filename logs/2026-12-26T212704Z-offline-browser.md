@@ -1,0 +1,5 @@
+# Inspect recorded claims with the keyboard offline
+
+2026-12-26 21:27:04 UTC. The local viewer names the reported resource or hazard and cell alongside the receiver's observed outcome. A real supervised seed-1800 recording was loaded through the browser file input. Six keyboard actions checked the event, sender and report at both timeline ends and adjacent ticks. A replacement with an inconsistent seed disabled inspection and cleared the decision. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/437b8f72bef380302825d365f6e43fec91e3fb28).
+
+The local Chromium launcher lacked its executable. The offline browser acceptance test subsequently passed on the hosted Ubuntu Chrome runner. The local Node check also passed across 32 events and two rejected checkpoints. [Browser CI](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/52011057189). Next surface recorded verification and belief provenance beside the report. Windows outbound isolation remains an open persistent-release gate. [Windows CI](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51997283905/job/160769022741).
