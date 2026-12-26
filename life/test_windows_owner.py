@@ -43,7 +43,11 @@ def matching_flow_events(event_id, since, port, pid, peer_address, negative_peer
             pid_count += same_pid
             image_count += same_image
             outbound_count += outbound
-            matches += same_pid and same_image and outbound and same_peer
+            if same_pid and same_image and outbound and same_peer:
+                matches += 1
+                for field in ("FilterRTID", "LayerRTID"):
+                    value = fields.get(field, "")
+                    print(f"Matched WFP {event_id} {field}={value if value.isdecimal() else 'unknown'}")
         print(f"WFP {event_id} fields: pid={pid_count} image={image_count} outbound={outbound_count}")
         print(f"WFP {event_id} inbound listener matches: {listener_matches}")
         print(f"WFP query {attempt + 1}: {len(events)} endpoint candidates, {matches} exact matches")
