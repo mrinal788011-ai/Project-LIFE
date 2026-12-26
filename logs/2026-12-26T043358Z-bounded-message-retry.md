@@ -1,0 +1,5 @@
+# One sender-local retry after clustered receiver errors
+
+2026-12-26 04:33:58 UTC. In the two-cell NPC demo, each sender can skip four personal turns after two consecutive failed messages and try once more. One retry per sender per trial. This is a scripted communication policy. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/67efd43d20cf8c23a57350f8b230b6508ee61674).
+
+Executed python -m life.evaluate_sender_costs --temporary-errors on CPU, seeds 1400–1463, 64 ticks, cost 30. Clustered errors: retry scored 251580 on 3584 messages, permanent silence after failure scored 199960 on 768, always-send scored 261120 on 4096, and silent scored 208800. For isolated errors all three sending policies scored 261120. Across another 64 seeds under permanent reversal, only ticks 0,1,2,3,12,13 sent; at cost 50 every sender stayed silent. Next test repeated disruptions on new seeds. Persistent release still requires verified Windows worker-specific outbound denial. [Windows gate](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51884545379/job/160411535902).
