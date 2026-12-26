@@ -1,0 +1,5 @@
+# Stop during checkpoint validation
+
+2026-12-26 16:32:28 UTC. A real supervised four-tick child exited successfully. During the bounded read of its output the regression issued emergency stop and manual reset. Publication then rejected the old launch, preserved the tick-16 checkpoint byte for byte, removed the staged file and left the original worker stopped. Four Linux checkpoint tests passed in 0.641 s and three supervisor race tests in 0.391 s. [Regression](https://github.com/mrinal788011-ai/Project-LIFE/commit/8fd3c2cf0d063f0470855d93e4e13a6825055028) and [implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/4fc73e28c5833ba4cee34158e02a24a6d6bb8f69).
+
+The previous Windows checkpoint step passed while worker-owner tests failed. Persistent release stays blocked on isolation. Next exercise termination during active segment computation and verify the saved checkpoint. [Windows CI](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51968483943/job/160677695521).
