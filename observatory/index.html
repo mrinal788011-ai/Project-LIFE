@@ -17,7 +17,11 @@ let events = [], revision = 0;
 const decision = document.querySelector('#decision');
 function show() {
   const event = events[Number(tick.value)];
-  const report = event.sent === null ? 'stayed silent' : 'sent a report';
+  const message = event.sent;
+  let report = message === null ? 'stayed silent' : 'sent a report';
+  if (message && ['resource', 'hazard'].includes(message.kind) && [0, 1].includes(message.cell)) {
+    report = 'reported ' + message.kind + ' in cell ' + message.cell;
+  }
   decision.textContent = 'Tick ' + event.tick + ' · ' + event.sender + ' ' + report +
     '. ' + event.receiver + ' visited cell ' + event.action + ' and observed ' +
     event.observed + '. Net points: ' + event.net_points + '.';
