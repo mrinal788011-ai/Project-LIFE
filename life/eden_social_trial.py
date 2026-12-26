@@ -17,6 +17,13 @@ class Claim:
 
 
 def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0, retained_training_ticks=None, inverted_ticks=()):
+    return list(_trial_events(seed, mode, rounds, message_cost=message_cost,
+                              training_seed=training_seed, receive=receive, training_ticks=training_ticks,
+                              training_receive=training_receive, practice_ticks=practice_ticks,
+                              retained_training_ticks=retained_training_ticks, inverted_ticks=inverted_ticks))
+
+
+def _trial_events(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0, retained_training_ticks=None, inverted_ticks=()):
     """Score a successful choice at 100 points and charge each sent message once."""
     if not isinstance(inverted_ticks, (tuple, set, frozenset)) or len(inverted_ticks) > 64 or any(
             type(t) is not int or not 0 <= t < rounds for t in inverted_ticks):
@@ -60,7 +67,6 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
     next_retry = dict.fromkeys(policies, 0)
     retry_used = dict.fromkeys(policies, False)
     failed_messages = dict.fromkeys(policies, 0)
-    events = []
     for tick in range(rounds):
         sender, receiver = ("Adam", "Eve") if tick % 2 == 0 else ("Eve", "Adam")
         cell = tick % 2
@@ -118,12 +124,11 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
         net_points = 100 * int(success) - cost
         if phase in ("training", "practice"):
             totals[sender][int(send)] += net_points
-        events.append(dict(sender=sender, prior_rewards=prior_rewards, training_seed=training_seed, world_seed=seed, phase=phase, mode=mode, tick=tick, receiver=receiver, sent=asdict(sent) if sent else None,
+        yield dict(sender=sender, prior_rewards=prior_rewards, training_seed=training_seed, world_seed=seed, phase=phase, mode=mode, tick=tick, receiver=receiver, sent=asdict(sent) if sent else None,
                            claim=asdict(claim) if claim else None,
                            action=destination, observed=observed, success=success, belief_update=belief_update,
                            message_cost=cost, net_points=net_points,
-                           verified=observed == claim.kind if claim and destination == cell else None))
-    return events
+                           verified=observed == claim.kind if claim and destination == cell else None)
 
 
 def replay(events):
