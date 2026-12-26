@@ -1,0 +1,5 @@
+# Compare recorded messaging costs on world 0
+
+2026-12-26 23:27:54 UTC. The public replay table now shows the world seed and points spent on messages beside receiver finds and net points. Corrected the comparison note that had grouped the two-disruption recording with seed 0. The replay test recomputes each row from observations and individual charges. [Implementation and test](https://github.com/mrinal788011-ai/Project-LIFE/commit/1cc3e53f5c8b5ffbe1851a5d8f90c67e404f982a).
+
+Over 32 ticks on seed 0 at 10 points per report, learned found 25 resources, spent 240 points and netted 2260. Silent found 14, spent 0 and netted 1400. Honest found 32, spent 320 and netted 2880. Shuffled found 22, spent 320 and netted 1880. Resource-only found 21, spent 130 and netted 1970. The eight-recording, 256-event Node regression passed. These figures describe a single evaluation world. Next compare paired results across held-out world seeds at fixed training budget. Windows outbound isolation still blocks persistent release. [Windows evidence](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51997283905/job/160769022741).
