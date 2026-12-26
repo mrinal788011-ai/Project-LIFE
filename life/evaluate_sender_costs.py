@@ -81,12 +81,18 @@ def practice_utility():
                            retained=retained, worlds=64, points=points, messages=messages)
 
 
-def temporary_errors():
+def temporary_errors(repeated=False):
     """Hold the number of mistaken deliveries fixed and vary their spacing."""
-    for pattern, mistakes in (("isolated", {8, 9, 16, 17}), ("clustered", {8, 9, 10, 11})):
+    patterns = (("isolated", {8, 9, 16, 17}), ("clustered", {8, 9, 10, 11}))
+    seeds = range(1400, 1464)
+    if repeated:
+        seeds = range(1800, 1864)
+        first = set(range(8, 12))
+        patterns = (("one-burst", first), ("two-bursts", first | set(range(24, 28))))
+    for pattern, mistakes in patterns:
         for mode in ("feedback-stop", "feedback-retry", "cost-aware", "silent"):
             messages = points = 0
-            for seed in range(1400, 1464):
+            for seed in seeds:
                 deliveries = 0
 
                 def receive(cell, kind):
@@ -109,9 +115,10 @@ if __name__ == "__main__":
     group.add_argument("--receivers", action="store_true", help="compare literal and inverted receivers")
     group.add_argument("--practice-utility", action="store_true", help="include practice in post-transfer scores")
     group.add_argument("--temporary-errors", action="store_true", help="compare isolated and clustered errors")
+    group.add_argument("--repeated-errors", action="store_true", help="test a second delivery burst on new seeds")
     args = parser.parse_args()
-    if args.temporary_errors:
-        for row in temporary_errors():
+    if args.temporary_errors or args.repeated_errors:
+        for row in temporary_errors(repeated=args.repeated_errors):
             print(json.dumps(row))
         raise SystemExit(0)
     if args.practice_utility:
