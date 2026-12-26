@@ -1,0 +1,5 @@
+# Fixed-time disruptions in the two-cell NPC demo
+
+2026-12-26 06:30:21 UTC. Executed python -m life.evaluate_sender_costs --world-tick-errors on seeds 1800–1863 with 64 ticks and 30 points per message. Inversions occur only on delivered messages at world ticks 8–11 and optionally 24–27. Across 256 two-burst timelines, all delivered actions matched the expected interpretation for their world tick. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/646350ce66298861723598976976d74938805392).
+
+Retry scored 249180 on 3584 messages for one burst, 179900 on 1280 for two. With two bursts, always-send scored 235520, silence 204100, stop after failures 195960. The delivery-index regression reproduced 188140 retry points on 1792 messages. Fixed-time disruption exposes the second burst sooner for senders that pause. Next expose an actual recovery timeline in the Observatory for inspection. Persistent release remains blocked by [Windows worker isolation](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51884545379/job/160411535902).
