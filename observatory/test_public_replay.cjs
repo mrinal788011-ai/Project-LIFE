@@ -38,6 +38,11 @@ for(let j=0;j<parsed.recordings.length;j++){
  }
  const cells = els.comparisons.children[j].children;
  assert.deepEqual(cells.slice(3, 6).map(cell => Number(cell.textContent)), outcomes);
+ const spent = rec.data.events.reduce((total, e) => total + e.message_cost, 0);
+ const finds = rec.data.events.filter(e => e.observed === 'resource').length;
+ assert.equal(Number(cells[6].textContent), rec.data.events[0].world_seed);
+ assert.equal(Number(cells[7].textContent), spent);
+ assert.equal(Number(cells[8].textContent), 100 * finds - spent);
  console.log(rec.label, 'confirmed/contradicted/unchecked', outcomes.join('/'));
  assert.equal(els.ticks.children.length,rec.data.events.length);
  const memory = {Adam: {}, Eve: {}};
