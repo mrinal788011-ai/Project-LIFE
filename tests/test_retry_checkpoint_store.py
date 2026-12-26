@@ -64,8 +64,13 @@ print(json.dumps(advance(load(sys.argv[1]), 16)))
                 self.assertEqual(path.read_bytes(), previous)
                 supervisor.reset()
                 self.assertIs(supervisor.worker, stopped)
-                launch_segment(supervisor, path, 4)
-                self.assertEqual(supervisor.worker.wait(timeout=5), 0)
+                from life.retry_checkpoint_store import accept_segment
+                with tempfile.TemporaryFile() as output:
+                    launch_segment(supervisor, path, 4, stdout=output)
+                    status = supervisor.worker.wait(timeout=5)
+                    output.seek(0)
+                    accept_segment(path, state, 4, output, status)
+                self.assertEqual(load(path)["next_tick"], 20)
             finally:
                 supervisor.emergency_stop()
 

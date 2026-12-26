@@ -10,7 +10,7 @@ import threading
 
 
 class OwnedWorker:
-    def __init__(self, command):
+    def __init__(self, command, *, stdout=None):
         args = [command] if isinstance(command, (str, bytes, os.PathLike)) else list(command)
         if not args:
             raise ValueError("empty worker command")
@@ -25,7 +25,7 @@ class OwnedWorker:
             self.process = subprocess.Popen(
                 [sys.executable, "-I", owner, "--ready-fd", str(ready_writer),
                  "--status-fd", str(status_writer), "--", *args],
-                stdin=subprocess.PIPE, bufsize=0, start_new_session=True,
+                stdin=subprocess.PIPE, bufsize=0, stdout=stdout, start_new_session=True,
                 pass_fds=(ready_writer, status_writer))
             cleanup.pop_all()
         os.close(ready_writer)

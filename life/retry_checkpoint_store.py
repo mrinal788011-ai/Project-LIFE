@@ -33,7 +33,7 @@ def load(path):
     _, checkpoint = advance(json.loads(data.decode("utf-8")), 0)
     return checkpoint
 
-def launch_segment(supervisor, path, steps):
+def launch_segment(supervisor, path, steps, *, stdout=None):
     """Explicitly launch a read-only segment using the caller's existing supervisor."""
     checkpoint = load(path)
     start = checkpoint["next_tick"]
@@ -41,7 +41,7 @@ def launch_segment(supervisor, path, steps):
         raise ValueError("segment must fit the remaining trial")
     script = Path(__file__).with_name("retry_checkpoint.py").resolve()
     supervisor.start([sys.executable, "-I", "-B", str(script), str(checkpoint["seed"]),
-                      str(start), str(steps)])
+                      str(start), str(steps)], stdout=stdout)
 
 
 def accept_segment(path, start, steps, output, returncode):

@@ -30,7 +30,7 @@ class Supervisor:
             self.latched = True
             raise RuntimeError("Owner exit unconfirmed")
 
-    def start(self, command):
+    def start(self, command, *, stdout=None):
         receipt_dir = None
         with self._control:
             if self.latched or (self.worker and self.worker.poll() is None):
@@ -56,7 +56,7 @@ class Supervisor:
                 try:
                     self.worker = subprocess.Popen([sys.executable, "-I", owner, "--outer-job",
                                                     str(receipt), *arguments],
-                                                   stdin=subprocess.PIPE, close_fds=True)
+                                                   stdin=subprocess.PIPE, stdout=stdout, close_fds=True)
                     launched = self.worker
                     self._job = launch_job = DrainJob(self.worker.pid)
                     self.worker.stdin.write(b"AG")
@@ -75,7 +75,7 @@ class Supervisor:
                     else:
                         from posix_worker import OwnedWorker
                     epoch = self._epoch
-                    self.worker = launched = OwnedWorker(command)
+                    self.worker = launched = OwnedWorker(command) if stdout is None else OwnedWorker(command, stdout=stdout)
                     launched.stdin.write(b"G")
                 except (OSError, ValueError, TypeError, IndexError):
                     self.latched = True
