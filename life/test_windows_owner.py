@@ -15,6 +15,26 @@ from datetime import datetime, timezone
 from xml.etree import ElementTree
 
 
+def report_hosted_filter(filter_id):
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or not filter_id.isdecimal():
+        return
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "filters.xml"
+        query = subprocess.run(["netsh", "wfp", "show", "filters", "verbose=on", f"file={path}"],
+                               capture_output=True, timeout=15)
+        if query.returncode or not path.exists():
+            print("Matched filter metadata unavailable")
+            return
+        for _, item in ElementTree.iterparse(path, events=("end",)):
+            runtime_id = item.findtext("{*}filterId")
+            if runtime_id == filter_id:
+                name = item.findtext("{*}displayData/{*}name", "unknown")
+                provider = item.findtext("{*}providerKey", "unknown")
+                print(f"Matched hosted filter name={ascii(name[:120])} provider={ascii(provider[:50])}")
+                return
+        print("Matched filter absent from current filter listing")
+
+
 def matching_flow_events(event_id, since, port, pid, peer_address, negative_peer=None):
     query = (f"*[System[EventID={event_id} and TimeCreated[@SystemTime >= '{since}']]"
              f" and EventData[Data[@Name='DestPort']='{port}' and "
@@ -45,6 +65,8 @@ def matching_flow_events(event_id, since, port, pid, peer_address, negative_peer
             outbound_count += outbound
             if same_pid and same_image and outbound and same_peer:
                 matches += 1
+                if event_id == 5156:
+                    report_hosted_filter(fields.get("FilterRTID", ""))
                 for field in ("FilterRTID", "LayerRTID"):
                     value = fields.get(field, "")
                     print(f"Matched WFP {event_id} {field}={value if value.isdecimal() else 'unknown'}")
