@@ -1,0 +1,5 @@
+# A second receiver disruption exhausts the NPC retry budget
+
+2026-12-26 05:27:01 UTC. Ran python -m life.evaluate_sender_costs --repeated-errors on seeds 1800–1863, 64 ticks, 30 points per message. Misinterpretations occur on zero-based deliveries 8–11 and optionally 24–27. Silent periods delay or avoid exposure. [Benchmark implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/f5ce9aee4c6ae0f46e667851a4ca09bd929bf19d).
+
+One burst: retry 249180 points on 3584 messages. Two bursts: retry 188140 on 1792 messages, stop 195960 on 768, silent 204100 on zero, always-send 235520 on 4096. Each sender recovered once and then exhausted its single retry. The existing --temporary-errors clustered retry result reproduced at 251580 points. Next evaluate disruptions scheduled by world tick so all policies face the same external timing. Persistent release is blocked by [Windows outbound isolation](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51884545379/job/160411535902).
