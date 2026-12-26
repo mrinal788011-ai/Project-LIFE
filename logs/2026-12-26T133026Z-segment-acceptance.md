@@ -1,0 +1,5 @@
+# Validate completed retry segments before saving
+
+2026-12-26 13:30:26 UTC. The single-writer caller can now submit a completed segment's binary output and actual exit status. The validator bounds its read to the expected record size plus three bytes, checks the saved starting cursor, and atomically saves the next cursor only on an exact replay match and successful exit. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/6c02e60e050d816d0c2bcb6935b18d3eca4f8070).
+
+Three checkpoint tests passed on Linux (0.390 s) and Windows (0.492 s). A real four-tick child output advanced 16 to 20. Nonzero and missing exit status, truncation, trailing data and altered tick preserved the original bytes; reusing the accepted output was rejected. The acceptance test captured a directly invoked trusted child. Connecting this bounded read to supervisor-owned output capture remains the next integration step. Windows outbound permit still blocks persistent release. [Windows CI](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51954520976/job/160633743075).
