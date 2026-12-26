@@ -42,3 +42,21 @@ def launch_segment(supervisor, path, steps):
     script = Path(__file__).with_name("retry_checkpoint.py").resolve()
     supervisor.start([sys.executable, "-I", "-B", str(script), str(checkpoint["seed"]),
                       str(start), str(steps)])
+
+
+def accept_segment(path, start, steps, output, returncode):
+    """Single-writer caller supplies the completed worker's status and binary stdout."""
+    if type(returncode) is not int or returncode != 0:
+        raise ValueError("segment completion unconfirmed")
+    if type(steps) is not int or steps < 1:
+        raise ValueError("segment must advance at least one tick")
+    events, end = advance(start, steps)
+    if load(path) != start:
+        raise ValueError("saved cursor changed")
+    expected = json.dumps({"events": events, "checkpoint": end}).encode("ascii")
+    # Read only the known record length plus room for CRLF and one trailing byte.
+    record = output.read(len(expected) + 3)
+    if record not in (expected + b"\n", expected + b"\r\n"):
+        raise ValueError("segment output differs from expected record")
+    save(path, end)
+    return end

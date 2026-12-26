@@ -68,3 +68,27 @@ print(json.dumps(advance(load(sys.argv[1]), 16)))
                 self.assertEqual(supervisor.worker.wait(timeout=5), 0)
             finally:
                 supervisor.emergency_stop()
+
+    def test_accept_only_complete_matching_segment(self):
+        import io
+        from life import retry_checkpoint
+        from life.retry_checkpoint_store import accept_segment
+
+        start = {"schema": "eden.retry-two-bursts.v1", "seed": 1800, "next_tick": 16}
+        child = subprocess.run([sys.executable, "-I", "-B", retry_checkpoint.__file__,
+                                "1800", "16", "4"], capture_output=True, check=True, timeout=5)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cursor.json"
+            save(path, start)
+            previous = path.read_bytes()
+            for record, status in ((child.stdout, 1), (child.stdout, None),
+                                   (child.stdout[:-3], 0), (child.stdout + b"x", 0),
+                                   (child.stdout.replace(b'"next_tick": 20', b'"next_tick": 21'), 0)):
+                with self.assertRaises(ValueError):
+                    accept_segment(path, start, 4, io.BytesIO(record), status)
+                self.assertEqual(path.read_bytes(), previous)
+            self.assertEqual(accept_segment(path, start, 4, io.BytesIO(child.stdout),
+                                            child.returncode)["next_tick"], 20)
+            with self.assertRaisesRegex(ValueError, "saved cursor changed"):
+                accept_segment(path, start, 4, io.BytesIO(child.stdout), 0)
+            self.assertEqual(load(path)["next_tick"], 20)
