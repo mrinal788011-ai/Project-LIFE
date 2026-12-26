@@ -8,6 +8,8 @@ on:
       - 'life/test_windows_owner.py'
       - 'life/test_windows_launch_latch.py'
       - 'life/retry_checkpoint.py'
+      - 'life/finite_demo.py'
+      - 'tests/test_finite_demo.py'
       - 'life/retry_checkpoint_store.py'
       - 'life/eden_social_trial.py'
       - 'tests/test_retry_checkpoint_store.py'
@@ -36,3 +38,6 @@ jobs:
       - name: Verify interrupted checkpoint recovery
         if: ${{ !cancelled() }}
         run: python -m unittest discover -s tests -p test_retry_checkpoint_store.py -v
+      - name: Verify finite demo command
+        if: ${{ !cancelled() }}
+        run: python -m unittest discover -s tests -p test_finite_demo.py -v
