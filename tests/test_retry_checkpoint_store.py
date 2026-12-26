@@ -9,6 +9,9 @@ from life.retry_checkpoint import advance
 from life.retry_checkpoint_store import load, save
 
 
+from life.supervisor import Supervisor
+
+
 class CheckpointStorage(unittest.TestCase):
     def test_interrupted_writer_and_fresh_reader(self):
         state = {"schema": "eden.retry-two-bursts.v1", "seed": 1800, "next_tick": 16}
@@ -40,3 +43,27 @@ print(json.dumps(advance(load(sys.argv[1]), 16)))
             self.assertEqual(json.loads(resumed.stdout), json.loads(json.dumps([reference[16:], end])))
             save(path, end)
             self.assertEqual(load(path), end)
+
+    def test_checkpoint_load_after_emergency_stop_requires_manual_reset(self):
+        state = {"schema": "eden.retry-two-bursts.v1", "seed": 1800, "next_tick": 16}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cursor.json"
+            save(path, state)
+            supervisor = Supervisor()
+            supervisor.reset()
+            try:
+                supervisor.start([sys.executable, "-I", "-c", "import time; time.sleep(8)"])
+                stopped = supervisor.worker
+                supervisor.emergency_stop()
+                self.assertIsNotNone(stopped.poll())
+                self.assertEqual(load(path), state)
+                command = [sys.executable, "-I", "-c", "pass"]
+                with self.assertRaisesRegex(RuntimeError, "Start blocked"):
+                    supervisor.start(command)
+                self.assertIs(supervisor.worker, stopped)
+                supervisor.reset()
+                self.assertIs(supervisor.worker, stopped)
+                supervisor.start(command)
+                self.assertEqual(supervisor.worker.wait(timeout=5), 0)
+            finally:
+                supervisor.emergency_stop()
