@@ -8,7 +8,7 @@ import sys
 from .retry_checkpoint import advance
 
 
-def save(path, checkpoint):
+def save(path, checkpoint, *, publish=None):
     _, validated = advance(checkpoint, 0)
     path = Path(path)
     staged = None
@@ -19,7 +19,10 @@ def save(path, checkpoint):
             json.dump(validated, stream)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(staged, path)
+        if publish is None:
+            os.replace(staged, path)
+        else:
+            publish(lambda: os.replace(staged, path))
     finally:
         if staged is not None:
             staged.unlink(missing_ok=True)
@@ -40,11 +43,11 @@ def launch_segment(supervisor, path, steps, *, stdout=None):
     if type(steps) is not int or not 1 <= steps <= 32 - start:
         raise ValueError("segment must fit the remaining trial")
     script = Path(__file__).with_name("retry_checkpoint.py").resolve()
-    supervisor.start([sys.executable, "-I", "-B", str(script), str(checkpoint["seed"]),
+    return supervisor.start([sys.executable, "-I", "-B", str(script), str(checkpoint["seed"]),
                       str(start), str(steps)], stdout=stdout)
 
 
-def accept_segment(path, start, steps, output, returncode):
+def accept_segment(path, start, steps, output, returncode, *, publish=None):
     """Single-writer caller supplies the completed worker's status and binary stdout."""
     if type(returncode) is not int or returncode != 0:
         raise ValueError("segment completion unconfirmed")
@@ -58,5 +61,11 @@ def accept_segment(path, start, steps, output, returncode):
     record = output.read(len(expected) + 3)
     if record not in (expected + b"\n", expected + b"\r\n"):
         raise ValueError("segment output differs from expected record")
-    save(path, end)
+    save(path, end, publish=publish)
     return end
+
+def accept_supervised_segment(supervisor, receipt, path, start, steps, output):
+    """Publish a verified result only while its original launch is still valid."""
+    worker, _ = receipt
+    return accept_segment(path, start, steps, output, worker.poll(),
+                          publish=lambda commit: supervisor.commit_if_current(receipt, commit))

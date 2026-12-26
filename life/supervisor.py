@@ -36,6 +36,7 @@ class Supervisor:
             if self.latched or (self.worker and self.worker.poll() is None):
                 raise RuntimeError('Start blocked')
             self._require_known_exit()
+            epoch = self._epoch
             if sys.platform == "win32":
                 # Keep every pre-grant failure latched, including receipt setup.
                 self.latched = True
@@ -74,7 +75,6 @@ class Supervisor:
                         from .posix_worker import OwnedWorker
                     else:
                         from posix_worker import OwnedWorker
-                    epoch = self._epoch
                     self.worker = launched = OwnedWorker(command) if stdout is None else OwnedWorker(command, stdout=stdout)
                     launched.stdin.write(b"G")
                 except (OSError, ValueError, TypeError, IndexError):
@@ -121,6 +121,20 @@ class Supervisor:
                 raise
             finally:
                 receipt_dir.cleanup()
+
+        return launched, epoch
+
+    def commit_if_current(self, receipt, commit):
+        """Serialize only the final publication with stop and new launches."""
+        worker, epoch = receipt
+        with self._control:
+            if self.latched or self._epoch != epoch or self.worker is not worker:
+                raise RuntimeError("Segment launch invalidated")
+            self._require_known_exit()
+            if worker.poll() != 0:
+                raise RuntimeError("Segment completion unconfirmed")
+            self._require_known_exit()
+            commit()
 
     def emergency_stop(self):
         start = time.perf_counter()

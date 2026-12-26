@@ -64,12 +64,21 @@ print(json.dumps(advance(load(sys.argv[1]), 16)))
                 self.assertEqual(path.read_bytes(), previous)
                 supervisor.reset()
                 self.assertIs(supervisor.worker, stopped)
-                from life.retry_checkpoint_store import accept_segment
+                from life.retry_checkpoint_store import accept_supervised_segment
                 with tempfile.TemporaryFile() as output:
-                    launch_segment(supervisor, path, 4, stdout=output)
-                    status = supervisor.worker.wait(timeout=5)
+                    receipt = launch_segment(supervisor, path, 4, stdout=output)
+                    self.assertEqual(receipt[0].wait(timeout=5), 0)
+                    supervisor.emergency_stop()
+                    supervisor.reset()
                     output.seek(0)
-                    accept_segment(path, state, 4, output, status)
+                    with self.assertRaisesRegex(RuntimeError, "invalidated"):
+                        accept_supervised_segment(supervisor, receipt, path, state, 4, output)
+                    self.assertEqual(path.read_bytes(), previous)
+                with tempfile.TemporaryFile() as output:
+                    receipt = launch_segment(supervisor, path, 4, stdout=output)
+                    self.assertEqual(receipt[0].wait(timeout=5), 0)
+                    output.seek(0)
+                    accept_supervised_segment(supervisor, receipt, path, state, 4, output)
                 self.assertEqual(load(path)["next_tick"], 20)
             finally:
                 supervisor.emergency_stop()
