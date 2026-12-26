@@ -1,0 +1,5 @@
+# Supervised continuation from the saved retry cursor
+
+2026-12-26 12:31:57 UTC. A trusted caller explicitly requests 1–32 remaining ticks through its existing supervisor. The child receives validated numeric arguments and emits events and a proposed next cursor to stdout. Storage remains caller-owned. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/ee86037cd334548431ae1f5243333a8053053a77).
+
+After an emergency stop the segment launch was rejected and the saved bytes remained identical. Following manual reset and explicit launch, the Linux child emitted ticks 16–19 and cursor 20, exactly matching the reference events and cursor. Both checkpoint tests passed on Linux in 0.467 s and Windows in 0.377 s. Windows worker isolation still failed on a matching outbound permit. [Native run](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51948016507/job/160613296523). Next verify bounded receipt capture and commit the proposed cursor only after confirmed successful completion. Persistent release remains blocked.
