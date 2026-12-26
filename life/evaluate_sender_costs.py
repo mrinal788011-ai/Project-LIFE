@@ -81,7 +81,7 @@ def practice_utility():
                            retained=retained, worlds=64, points=points, messages=messages)
 
 
-def temporary_errors(repeated=False):
+def temporary_errors(repeated=False, world_ticks=False):
     """Hold the number of mistaken deliveries fixed and vary their spacing."""
     patterns = (("isolated", {8, 9, 16, 17}), ("clustered", {8, 9, 10, 11}))
     seeds = range(1400, 1464)
@@ -98,11 +98,12 @@ def temporary_errors(repeated=False):
                 def receive(cell, kind):
                     nonlocal deliveries
                     literal = cell if kind == "resource" else 1 - cell
-                    wrong = deliveries in mistakes
+                    wrong = not world_ticks and deliveries in mistakes
                     deliveries += 1
                     return 1 - literal if wrong else literal
 
-                events = trial(seed, mode, 64, message_cost=30, receive=receive)
+                events = trial(seed, mode, 64, message_cost=30, receive=receive,
+                               inverted_ticks=mistakes if world_ticks else ())
                 messages += deliveries
                 points += sum(event["net_points"] for event in events)
             yield dict(pattern=pattern, mode=mode, worlds=64, messages=messages, points=points)
@@ -116,9 +117,10 @@ if __name__ == "__main__":
     group.add_argument("--practice-utility", action="store_true", help="include practice in post-transfer scores")
     group.add_argument("--temporary-errors", action="store_true", help="compare isolated and clustered errors")
     group.add_argument("--repeated-errors", action="store_true", help="test a second delivery burst on new seeds")
+    group.add_argument("--world-tick-errors", action="store_true", help="anchor repeated bursts to world time")
     args = parser.parse_args()
-    if args.temporary_errors or args.repeated_errors:
-        for row in temporary_errors(repeated=args.repeated_errors):
+    if args.temporary_errors or args.repeated_errors or args.world_tick_errors:
+        for row in temporary_errors(repeated=args.repeated_errors or args.world_tick_errors, world_ticks=args.world_tick_errors):
             print(json.dumps(row))
         raise SystemExit(0)
     if args.practice_utility:

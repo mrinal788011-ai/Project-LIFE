@@ -16,8 +16,11 @@ class Claim:
     provenance: str = "direct"
 
 
-def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0, retained_training_ticks=None):
+def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0, retained_training_ticks=None, inverted_ticks=()):
     """Score a successful choice at 100 points and charge each sent message once."""
+    if not isinstance(inverted_ticks, (tuple, set, frozenset)) or len(inverted_ticks) > 64 or any(
+            type(t) is not int or not 0 <= t < rounds for t in inverted_ticks):
+        raise ValueError("inverted_ticks must contain only ticks within the trial")
     if type(training_ticks) is not int or training_ticks not in (16, 32, 64):
         raise ValueError("training_ticks must be 16, 32 or 64")
     if type(message_cost) is not int or not 0 <= message_cost <= 100:
@@ -98,6 +101,8 @@ def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=
                 destination = receive(cell, reported)
                 if type(destination) is not int or destination not in (0, 1):
                     raise ValueError("receiver returned an invalid cell")
+            if tick in inverted_ticks:
+                destination = 1 - destination
         success = destination == resource
         if mode in ("feedback-stop", "feedback-retry") and send:
             failed_messages[sender] = 0 if success else failed_messages[sender] + 1
