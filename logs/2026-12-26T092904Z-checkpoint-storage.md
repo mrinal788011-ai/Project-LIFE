@@ -1,0 +1,5 @@
+# Interrupted checkpoint save and fresh-process recovery
+
+2026-12-26 09:29:04 UTC. Added single-writer storage for the fixed retry scenario. The trusted caller validates the cursor, syncs a temporary file and replaces the previous file. Reads accept up to 512 bytes. [Implementation and regression](https://github.com/mrinal788011-ai/Project-LIFE/commit/c47b92d63d63e8b77ed58ba5c679aa88ab430884).
+
+On Linux, python -m unittest discover -s tests -p test_retry_checkpoint_store.py -v passed one test in 0.163 s. Seed 1800 was saved at tick 16. A child exited with code 77 immediately before replacing it with tick 22. The old bytes survived, a fresh interpreter reproduced the final 16 events, and a subsequent save reached tick 32. A forced exit can leave a staging file. Power-loss recovery and Windows filesystem behavior were not exercised. Next run the checkpoint regression on native Windows. [Prior Windows outbound isolation failure blocking persistent release](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51884545379/job/160411535902).
