@@ -84,7 +84,7 @@ def practice_utility():
 def temporary_errors():
     """Hold the number of mistaken deliveries fixed and vary their spacing."""
     for pattern, mistakes in (("isolated", {8, 9, 16, 17}), ("clustered", {8, 9, 10, 11})):
-        for mode in ("feedback-stop", "cost-aware", "silent"):
+        for mode in ("feedback-stop", "feedback-retry", "cost-aware", "silent"):
             messages = points = 0
             for seed in range(1400, 1464):
                 deliveries = 0
