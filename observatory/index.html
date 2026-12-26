@@ -8,13 +8,20 @@
 <label>Open local replay <input type="file" id="file" accept=".json"></label>
 <p id="status" role="status">Offline · no recording loaded</p>
 <label>Inspect tick <input id="tick" type="range" min="0" value="0" disabled></label>
-<p id="decision"></p>
+<p id="decision"></p><p id="evidence"></p>
 <details><summary>Recorded event</summary><pre id="event"></pre></details>
 <script>
 const file = document.querySelector('#file'), tick = document.querySelector('#tick');
 const statusLine = document.querySelector('#status'), detail = document.querySelector('#event');
 let events = [], revision = 0;
 const decision = document.querySelector('#decision');
+const evidence = document.querySelector('#evidence');
+function describeBelief(value) {
+  if (value === null) return 'unknown';
+  if (!Array.isArray(value) || !['resource', 'hazard'].includes(value[0]) ||
+      !['direct', 'testimony'].includes(value[1]) || !Number.isInteger(value[2])) return 'unrecorded';
+  return value[0] + ' (' + value[1] + ', tick ' + value[2] + ')';
+}
 function show() {
   const event = events[Number(tick.value)];
   const message = event.sent;
@@ -25,12 +32,26 @@ function show() {
   decision.textContent = 'Tick ' + event.tick + ' · ' + event.sender + ' ' + report +
     '. ' + event.receiver + ' visited cell ' + event.action + ' and observed ' +
     event.observed + '. Net points: ' + event.net_points + '.';
+  let verdict = 'Verification unrecorded.';
+  if (event.claim === null) verdict = 'No delivered report.';
+  else if (event.claim) {
+    if (event.verified === true) verdict = 'Delivered report confirmed.';
+    if (event.verified === false) verdict = 'Delivered report contradicted.';
+    if (event.verified === null) verdict = 'Delivered report unchecked.';
+  }
+  const update = event.belief_update;
+  evidence.textContent = verdict;
+  if (update && [0, 1].includes(update.cell)) {
+    evidence.textContent += ' ' + event.receiver + '’s belief about cell ' + update.cell +
+      ' before observation: ' + describeBelief(update.before) +
+      '. After observation: ' + describeBelief(update.after) + '.';
+  }
   detail.textContent = JSON.stringify(event, null, 2);
 }
 tick.oninput = show;
 file.onchange = async () => {
   const version = ++revision, source = file.files[0];
-  decision.textContent = ''; events = []; tick.disabled = true; detail.textContent = ''; statusLine.textContent = 'Offline · no recording loaded';
+  evidence.textContent = ''; decision.textContent = ''; events = []; tick.disabled = true; detail.textContent = ''; statusLine.textContent = 'Offline · no recording loaded';
   if (!source) return;
   try {
     if (source.size > 131072) throw Error();

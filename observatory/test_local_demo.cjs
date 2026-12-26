@@ -26,10 +26,31 @@ async function test() {
     tick.oninput();
     assert.deepEqual(JSON.parse(elements['#event'].textContent), data.events[i]);
   }
+  const shuffled = JSON.parse(execFileSync(process.env.PYTHON || 'python',
+    ['life/eden_social_trial.py', '--seed', '0', '--mode', 'shuffled', '--format', 'json'],
+    { cwd: root, timeout: 10000 }));
+  const verdicts = new Set();
+  for (const recording of [data, shuffled]) {
+    await open(recording);
+    for (const event of recording.events) {
+      tick.value = event.tick;
+      tick.oninput();
+      const verdict = event.claim === null ? 'No delivered report.' :
+        'Delivered report ' + ({ true: 'confirmed', false: 'contradicted', null: 'unchecked' }[event.verified]) + '.';
+      const shown = elements['#evidence'].textContent;
+      assert.ok(shown.startsWith(verdict));
+      verdicts.add(verdict);
+      for (const value of [event.belief_update.before, event.belief_update.after]) {
+        assert.ok(shown.includes(value ? value[0] + ' (' + value[1] + ', tick ' + value[2] + ')' : 'unknown'));
+      }
+    }
+  }
+  assert.equal(verdicts.size, 4);
   for (const change of [{ seed: 42 }, { next_tick: 31 }]) {
     await open({ ...data, checkpoint: { ...data.checkpoint, ...change } });
     assert.equal(tick.disabled, true);
     assert.equal(elements['#event'].textContent, '');
+    assert.equal(elements['#evidence'].textContent, '');
   }
   console.log('Passed 32 local demo ticks and two inconsistent checkpoints');
 }
