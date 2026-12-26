@@ -106,3 +106,33 @@ print(json.dumps(advance(load(sys.argv[1]), 16)))
             with self.assertRaisesRegex(ValueError, "saved cursor changed"):
                 accept_segment(path, start, 4, io.BytesIO(child.stdout), 0)
             self.assertEqual(load(path)["next_tick"], 20)
+
+    def test_stop_during_validation_discards_staged_checkpoint(self):
+        from life.retry_checkpoint_store import accept_supervised_segment
+
+        start = {"schema": "eden.retry-two-bursts.v1", "seed": 1800, "next_tick": 16}
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryFile() as output:
+            path = Path(directory) / "cursor.json"
+            save(path, start)
+            previous = path.read_bytes()
+            supervisor = Supervisor()
+            supervisor.reset()
+            try:
+                receipt = launch_segment(supervisor, path, 4, stdout=output)
+                self.assertEqual(receipt[0].wait(timeout=5), 0)
+                output.seek(0)
+
+                class StopOnRead:
+                    def read(self, limit):
+                        record = output.read(limit)
+                        supervisor.emergency_stop()
+                        supervisor.reset()
+                        return record
+
+                with self.assertRaisesRegex(RuntimeError, "invalidated"):
+                    accept_supervised_segment(supervisor, receipt, path, start, 4, StopOnRead())
+                self.assertEqual(path.read_bytes(), previous)
+                self.assertEqual(list(path.parent.iterdir()), [path])
+                self.assertIs(supervisor.worker, receipt[0])
+            finally:
+                supervisor.emergency_stop()
