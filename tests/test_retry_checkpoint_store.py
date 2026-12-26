@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from life.retry_checkpoint import advance
-from life.retry_checkpoint_store import load, save
+from life.retry_checkpoint_store import load, save, launch_segment
 
 
 from life.supervisor import Supervisor
@@ -57,13 +57,14 @@ print(json.dumps(advance(load(sys.argv[1]), 16)))
                 supervisor.emergency_stop()
                 self.assertIsNotNone(stopped.poll())
                 self.assertEqual(load(path), state)
-                command = [sys.executable, "-I", "-c", "pass"]
+                previous = path.read_bytes()
                 with self.assertRaisesRegex(RuntimeError, "Start blocked"):
-                    supervisor.start(command)
+                    launch_segment(supervisor, path, 4)
                 self.assertIs(supervisor.worker, stopped)
+                self.assertEqual(path.read_bytes(), previous)
                 supervisor.reset()
                 self.assertIs(supervisor.worker, stopped)
-                supervisor.start(command)
+                launch_segment(supervisor, path, 4)
                 self.assertEqual(supervisor.worker.wait(timeout=5), 0)
             finally:
                 supervisor.emergency_stop()

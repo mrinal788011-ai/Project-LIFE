@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import sys
 
 from .retry_checkpoint import advance
 
@@ -31,3 +32,13 @@ def load(path):
         raise ValueError("checkpoint exceeds 512 bytes")
     _, checkpoint = advance(json.loads(data.decode("utf-8")), 0)
     return checkpoint
+
+def launch_segment(supervisor, path, steps):
+    """Explicitly launch a read-only segment using the caller's existing supervisor."""
+    checkpoint = load(path)
+    start = checkpoint["next_tick"]
+    if type(steps) is not int or not 1 <= steps <= 32 - start:
+        raise ValueError("segment must fit the remaining trial")
+    script = Path(__file__).with_name("retry_checkpoint.py").resolve()
+    supervisor.start([sys.executable, "-I", "-B", str(script), str(checkpoint["seed"]),
+                      str(start), str(steps)])
