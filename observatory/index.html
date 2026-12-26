@@ -4,7 +4,7 @@
 <title>LIFE Observatory · Social replay</title>
 <style>body{margin:2rem auto;max-width:52rem;padding:0 1rem;background:#101c21;color:#edf2ec;font:1rem/1.55 system-ui}h1{font-size:2rem}input{accent-color:#69d7bd}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}pre{background:#1c3037;padding:1rem}label{display:block;margin:1rem 0}</style>
 <h1>LIFE Observatory</h1><p>Generate a finite social replay from the repository root.</p>
-<code>python life/eden_social_trial.py --mode learned --format json &gt; replay.json</code>
+<code>python -m life.finite_demo --reset --seed 1800 --steps 32 &gt; replay.json</code>
 <label>Open local replay <input type="file" id="file" accept=".json"></label>
 <p id="status" role="status">Offline · no recording loaded</p>
 <label>Inspect tick <input id="tick" type="range" min="0" value="0" disabled></label>
@@ -32,15 +32,22 @@ file.onchange = async () => {
     if (source.size > 131072) throw Error();
     const data = JSON.parse(await source.text());
     if (version !== revision) return;
-    if (data.schema !== 'eden.social.v1' || !Array.isArray(data.events) ||
+    const checkpoint = data.checkpoint;
+    const finite = data.schema === undefined && checkpoint?.schema === 'eden.retry-two-bursts.v1';
+    if (finite && (!Number.isInteger(checkpoint.seed) || checkpoint.seed < 0 ||
+        checkpoint.seed > 4294967295 || checkpoint.next_tick !== data.events?.length ||
+        checkpoint.next_tick > 32)) throw Error();
+    if ((!finite && data.schema !== 'eden.social.v1') || !Array.isArray(data.events) ||
         data.events.length < 1 || data.events.length > 64 ||
-        !data.events.every((e,i) => e && e.tick === i && ['Adam','Eve'].includes(e.sender) &&
+        !data.events.every((e,i) => e && e.tick === i &&
+          (!finite || (e.world_seed === checkpoint.seed && e.mode === 'feedback-retry')) && ['Adam','Eve'].includes(e.sender) &&
           ['Adam','Eve'].includes(e.receiver) && e.receiver !== e.sender &&
           (e.sent === null || (e.sent && e.sent.sender === e.sender && e.sent.tick === i)) &&
           [0,1].includes(e.action) && ['resource','hazard'].includes(e.observed) &&
           Number.isInteger(e.net_points))) throw Error();
     events = data.events; tick.max = events.length - 1; tick.value = 0; tick.disabled = false;
-    statusLine.textContent = 'Offline replay · ' + events.length + ' recorded ticks'; show();
+    statusLine.textContent = 'Offline replay · ' + events.length + ' recorded ticks' +
+      (finite ? ' · seed ' + checkpoint.seed : ''); show();
   } catch { if (version === revision) statusLine.textContent = 'Offline · invalid or oversized recording'; }
 };
 </script></html>
