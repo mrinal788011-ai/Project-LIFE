@@ -36,9 +36,12 @@ def main():
              for mode in ("learned", "silent", "honest", "shuffled", "resource-only")]
     cases.insert(1, ("Held-out learned", "learned", 0, 10, 42, 16))
     cases.append(("Mixed sender pair", "learned", 200, 50, 8, 64))
+    cases.append(("Two disruptions, one retry", "feedback-retry", 1800, 30, None, 16))
     for label, mode, seed, cost, training_seed, budget in cases:
         argv = ["life/eden_social_trial.py", "--seed", str(seed), "--mode", mode,
                 "--message-cost", str(cost), "--format", "json"]
+        if mode == "feedback-retry":
+            argv += ["--invert-ticks", "8", "9", "10", "11", "24", "25", "26", "27"]
         if training_seed is not None:
             argv += ["--training-seed", str(training_seed), "--training-ticks", str(budget)]
         raw = subprocess.check_output([sys.executable, *argv], cwd=ROOT, timeout=10)

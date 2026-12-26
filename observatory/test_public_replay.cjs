@@ -22,6 +22,10 @@ doc.getElementById('data').textContent=JSON.stringify(parsed);
 const context={document:doc,console,Blob,URL:{createObjectURL:b=>{downloaded=b;return 'blob:test'},revokeObjectURL(){}},setTimeout(){},setInterval:f=>{tickFn=f;return 1},clearInterval:()=>{tickFn=null}};
 vm.runInNewContext(script,context);
 assert.ok(parsed.recordings.some(r=>r.label==='Mixed sender pair'));
+const retry = parsed.recordings.find(r=>r.label==='Two disruptions, one retry').data.events;
+assert.deepEqual(retry.filter(e=>e.sent).map(e=>e.tick),
+                 [...Array(12).keys(),20,21,22,23,24,25,26,27]);
+assert.deepEqual(retry.filter(e=>e.sent && !e.success).map(e=>e.tick),[8,9,10,11,24,25,26,27]);
 for(let j=0;j<parsed.recordings.length;j++){
  const rec=parsed.recordings[j];
  els.recording.value=j;els.recording.onchange();
@@ -70,4 +74,4 @@ els.previous.click();assert.equal(els.timeline.value,0);
 els.next.click();assert.equal(els.timeline.value,1);
 els.timeline.value=17;els.timeline.oninput();assert.equal(JSON.parse(els.raw.textContent).tick,17);
 els.download.click();
-downloaded.text().then(s=>{assert.deepEqual(JSON.parse(s),parsed.recordings[0].data);console.log('PASS: 224 events, cumulative scores, cell state, timeline controls, stop, and export (DOM mocks).')});
+downloaded.text().then(s=>{assert.deepEqual(JSON.parse(s),parsed.recordings[0].data);console.log(`PASS: ${parsed.recordings.reduce((n,r)=>n+r.data.events.length,0)} events, cumulative scores, cell state, timeline controls, stop, and export (DOM mocks).`)});
