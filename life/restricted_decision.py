@@ -21,14 +21,16 @@ def choose_cells(supervisor, reports):
             raise ValueError("expected a two-cell resource or hazard report")
         args.extend((str(cell), kind))
     count = len(args) // 2
-    supervisor.start([sys.executable, "-I", str(Path(__file__).resolve()), *args])
+    receipt = supervisor.start([sys.executable, "-I", str(Path(__file__).resolve()), *args])
     try:
-        code = supervisor.worker.wait(timeout=2)
+        worker, _ = receipt
+        code = worker.wait(timeout=2)
         if not 40 <= code < 40 + (1 << count):
             raise RuntimeError("restricted decision failed")
-        return [((code - 40) >> index) & 1 for index in range(count)]
+        decisions = [((code - 40) >> index) & 1 for index in range(count)]
+        return supervisor.commit_if_current(receipt, lambda: decisions, expected_returncode=code)
     except BaseException:
-        supervisor.emergency_stop()
+        supervisor.emergency_stop(only_if_current=receipt)
         raise
 
 

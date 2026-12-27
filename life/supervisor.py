@@ -130,21 +130,25 @@ class Supervisor:
 
         return launched, epoch
 
-    def commit_if_current(self, receipt, commit):
+    def commit_if_current(self, receipt, commit, *, expected_returncode=0):
         """Serialize only the final publication with stop and new launches."""
         worker, epoch = receipt
         with self._control:
             if self.latched or self._epoch != epoch or self.worker is not worker:
                 raise RuntimeError("Segment launch invalidated")
             self._require_known_exit()
-            if worker.poll() != 0:
+            if worker.poll() != expected_returncode:
                 raise RuntimeError("Segment completion unconfirmed")
             self._require_known_exit()
-            commit()
+            return commit()
 
-    def emergency_stop(self):
+    def emergency_stop(self, *, only_if_current=None):
         start = time.perf_counter()
         with self._control:
+            if only_if_current is not None:
+                worker, epoch = only_if_current
+                if self.worker is not worker or self._epoch != epoch:
+                    return
             self._epoch += 1
             self.latched = True
             outcome = 'unconfirmed'
