@@ -15,11 +15,31 @@ def paired_worlds():
         print(world, learned, *controls, sep=",")
 
 
+def training_seed_panel():
+    worlds = range(2400, 2432)
+    silent = [score("silent", 10, worlds=(world,)) for world in worlds]
+    honest = [score("honest", 10, worlds=(world,)) for world in worlds]
+    print("training_seed,mean_net,worlds_above_silence,worlds_equal_honest")
+    for seed in range(32):
+        learned = [score("learned", 10, worlds=(world,), training_seed=seed, training_ticks=16)
+                   for world in worlds]
+        print(seed, sum(learned) / len(worlds),
+              sum(a > b for a, b in zip(learned, silent)),
+              sum(a == b for a, b in zip(learned, honest)), sep=",")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--paired", action="store_true",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--paired", action="store_true",
                         help="emit net scores on worlds 2400–2431 at ten points per message")
-    if parser.parse_args().paired:
+    modes.add_argument("--training-seeds", action="store_true",
+                       help="compare 32 training seeds on the fixed paired evaluation worlds")
+    args = parser.parse_args()
+    if args.training_seeds:
+        training_seed_panel()
+        return
+    if args.paired:
         paired_worlds()
         return
     print("first_world,cost,always_report,silent,below,tied,above,mean_deficit")
