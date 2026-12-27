@@ -152,10 +152,14 @@ int wmain(int argc, wchar_t** argv) {
     DWORD localLength = GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
     std::wstring exe = std::wstring(local) + L"\\Packages\\" + profile + L"\\probe.exe";
     std::wstring command = L"\"" + exe + L"\" --probe \"" + argv[1] + L"\" " + std::to_wstring(_wtoi(argv[2]));
-    wchar_t empty_environment[2]{};
+    wchar_t windows[MAX_PATH]{};
+    UINT windows_length = GetSystemWindowsDirectoryW(windows, MAX_PATH);
+    std::wstring environment = L"SystemRoot=";
+    if (windows_length && windows_length < MAX_PATH) environment.append(windows, windows_length);
+    environment.push_back(L'\0'); // c_str() supplies the second terminating NUL.
     DWORD result = 1;
     const char* stage = "validate launcher paths";
-    if (length && length < MAX_PATH && ownLength && ownLength < MAX_PATH &&
+    if (windows_length && windows_length < MAX_PATH && length && length < MAX_PATH && ownLength && ownLength < MAX_PATH &&
         localLength && localLength < MAX_PATH && (stage = "copy fixed probe", CopyFileW(self, exe.c_str(), TRUE)) &&
         (stage = "set security capabilities", UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
                                   &caps, sizeof(caps), nullptr, nullptr)) &&
@@ -163,7 +167,7 @@ int wmain(int argc, wchar_t** argv) {
                                   &job, sizeof(job), nullptr, nullptr)) &&
         (stage = "create suspended probe", CreateProcessW(exe.c_str(), &command[0], nullptr, nullptr, FALSE,
                        EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
-                       empty_environment, system, &startup.StartupInfo, &child))) {
+                       &environment[0], system, &startup.StartupInfo, &child))) {
         stage = "verify or execute probe";
         BOOL in_job = FALSE;
         bool owned = IsProcessInJob(child.hProcess, job, &in_job) && in_job;
