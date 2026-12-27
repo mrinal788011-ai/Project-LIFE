@@ -16,14 +16,15 @@ class Claim:
     provenance: str = "direct"
 
 
-def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0, retained_training_ticks=None, inverted_ticks=()):
+def trial(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0, retained_training_ticks=None, inverted_ticks=(), counterbalance_training=False):
     return list(_trial_events(seed, mode, rounds, message_cost=message_cost,
                               training_seed=training_seed, receive=receive, training_ticks=training_ticks,
                               training_receive=training_receive, practice_ticks=practice_ticks,
-                              retained_training_ticks=retained_training_ticks, inverted_ticks=inverted_ticks))
+                              retained_training_ticks=retained_training_ticks, inverted_ticks=inverted_ticks,
+                              counterbalance_training=counterbalance_training))
 
 
-def _trial_events(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0, retained_training_ticks=None, inverted_ticks=()):
+def _trial_events(seed, mode, rounds=32, *, message_cost=0, training_seed=None, receive=None, training_ticks=16, training_receive=None, practice_ticks=0, retained_training_ticks=None, inverted_ticks=(), counterbalance_training=False):
     """Score a successful choice at 100 points and charge each sent message once."""
     if not isinstance(inverted_ticks, (tuple, set, frozenset)) or len(inverted_ticks) > 64 or any(
             type(t) is not int or not 0 <= t < rounds for t in inverted_ticks):
@@ -58,7 +59,7 @@ def _trial_events(seed, mode, rounds=32, *, message_cost=0, training_seed=None, 
             raise ValueError("transfer requires learned mode and distinct nonnegative seeds")
         training = trial(training_seed, "learned", training_ticks, message_cost=message_cost,
                          receive=receive if training_receive is None else training_receive,
-                         training_ticks=training_ticks)
+                         training_ticks=training_ticks, counterbalance_training=counterbalance_training)
         if retained_training_ticks is not None:
             training = training[training_ticks - retained_training_ticks:]
         for event in training:
@@ -95,7 +96,12 @@ def _trial_events(seed, mode, rounds=32, *, message_cost=0, training_seed=None, 
                 phase = "practice"
             silent_score, send_score = totals[sender]
             prior_rewards = {"silent": silent_score, "send": send_score}
-            send = bool((tick // 2) % 2) if phase in ("training", "practice") else send_score > silent_score
+            if phase in ("training", "practice"):
+                send = bool((tick // 2) % 2)
+                if phase == "training" and counterbalance_training and (tick // 4) % 2:
+                    send = not send
+            else:
+                send = send_score > silent_score
         if send:
             reported = shuffled[tick] if mode == "shuffled" else kind
             sent = Claim(sender, cell, kind, tick)

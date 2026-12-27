@@ -15,13 +15,14 @@ def paired_worlds():
         print(world, learned, *controls, sep=",")
 
 
-def training_seed_panel():
+def training_seed_panel(counterbalance=False):
     worlds = range(2400, 2432)
     silent = [score("silent", 10, worlds=(world,)) for world in worlds]
     honest = [score("honest", 10, worlds=(world,)) for world in worlds]
     print("training_seed,mean_net,worlds_above_silence,worlds_equal_honest")
     for seed in range(32):
-        learned = [score("learned", 10, worlds=(world,), training_seed=seed, training_ticks=16)
+        learned = [score("learned", 10, worlds=(world,), training_seed=seed, training_ticks=16,
+                         counterbalance_training=counterbalance)
                    for world in worlds]
         print(seed, sum(learned) / len(worlds),
               sum(a > b for a, b in zip(learned, silent)),
@@ -35,9 +36,11 @@ def main():
                         help="emit net scores on worlds 2400–2431 at ten points per message")
     modes.add_argument("--training-seeds", action="store_true",
                        help="compare 32 training seeds on the fixed paired evaluation worlds")
+    modes.add_argument("--counterbalanced-seeds", action="store_true",
+                       help="reverse practice order in alternate four-tick training blocks")
     args = parser.parse_args()
-    if args.training_seeds:
-        training_seed_panel()
+    if args.training_seeds or args.counterbalanced_seeds:
+        training_seed_panel(args.counterbalanced_seeds)
         return
     if args.paired:
         paired_worlds()
