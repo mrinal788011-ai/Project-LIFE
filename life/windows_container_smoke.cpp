@@ -154,7 +154,10 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring command = L"\"" + exe + L"\" --probe \"" + argv[1] + L"\" " + std::to_wstring(_wtoi(argv[2]));
     wchar_t windows[MAX_PATH]{};
     UINT windows_length = GetSystemWindowsDirectoryW(windows, MAX_PATH);
-    std::wstring environment = L"SystemRoot=";
+    std::wstring environment = L"LOCALAPPDATA=";
+    if (localLength && localLength < MAX_PATH) environment.append(local, localLength);
+    environment.push_back(L'\0');
+    environment.append(L"SystemRoot=");
     if (windows_length && windows_length < MAX_PATH) environment.append(windows, windows_length);
     environment.push_back(L'\0'); // c_str() supplies the second terminating NUL.
     DWORD result = 1;
