@@ -76,3 +76,17 @@ class FiniteDemo(unittest.TestCase):
             cursor.write_text(json.dumps(suffix["checkpoint"]))
             exhausted = self.invoke("--reset", "--resume-from", str(cursor))
             self.assertEqual((exhausted.returncode, exhausted.stdout), (2, b""))
+
+    def test_checkpoint_stdout_is_directly_resumable(self):
+        first = self.invoke("--reset", "--seed", "3110", "--steps", "7", "--checkpoint-only")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(json.loads(first.stdout), {
+            "schema": "eden.retry-two-bursts.v1", "seed": 3110, "next_tick": 7})
+        with tempfile.TemporaryDirectory() as directory:
+            cursor = Path(directory) / "cursor.json"
+            cursor.write_bytes(first.stdout)
+            resumed = self.invoke("--reset", "--resume-from", str(cursor))
+            self.assertEqual(resumed.returncode, 0, resumed.stderr)
+            whole = json.loads(self.invoke("--reset", "--seed", "3110").stdout)
+            self.assertEqual(json.loads(resumed.stdout), {
+                "events": whole["events"][7:], "checkpoint": whole["checkpoint"]})
