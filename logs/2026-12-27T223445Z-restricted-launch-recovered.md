@@ -1,0 +1,5 @@
+# Native restricted launch recovered; outbound denial still fails
+
+2026-12-27 22:34:45 UTC. Added LOCALAPPDATA alongside SystemRoot in the explicitly constructed Unicode environment so Windows can resolve the profile base. [Microsoft AppContainer launch documentation](https://learn.microsoft.com/windows/win32/secauthz/implementing-an-appcontainer) · [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/8a2258c629f2cb6c512ad5b14ab311a48f8e6094).
+
+[Windows verification](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/52181865176) reached the suspended job-membership and token assertions, confirmed the expected profile SID and zero capability SIDs, and reached the TCP audit. The restricted sender had one matching outbound permit and zero matching blocks. This resolves launch error 203 on this runner. The outbound gate correctly failed. Next milestone is sender-side denial with positive control on native Windows; persistent release remains blocked. Linux supervisor discovery passed 13 tests with 14 Windows skips.
