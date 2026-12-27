@@ -144,6 +144,7 @@ class OwnerLoss(unittest.TestCase):
                         self.assertGreater(matching_flow_events(5156, control_start, port, control.pid, control_address)[0], 0)
                 since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
                 restricted = subprocess.run([exe, str(fixture), port], capture_output=True,
+                                            env={**os.environ, "LIFE_RESTRICTED_ENV_CANARY": "present"},
                                             text=True, timeout=15)
                 self.assertIn("Suspended probe token: zero capability SIDs", restricted.stderr.splitlines(),
                               "launcher did not confirm the effective capability list")

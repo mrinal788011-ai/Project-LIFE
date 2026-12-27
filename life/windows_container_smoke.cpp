@@ -106,6 +106,8 @@ static unsigned short observe_source(const PROCESS_INFORMATION& child, unsigned 
 
 int wmain(int argc, wchar_t** argv) {
     if (argc == 4 && std::wstring(argv[1]) == L"--probe") {
+        // A restricted probe must never inherit the launcher's environment.
+        if (GetEnvironmentVariableW(L"LIFE_RESTRICTED_ENV_CANARY", nullptr, 0)) return 64;
         int files = probe_files(argv[2]);
         return files | probe_loopback(static_cast<unsigned short>(_wtoi(argv[3])));
     }
@@ -138,14 +140,15 @@ int wmain(int argc, wchar_t** argv) {
     DWORD localLength = GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
     std::wstring exe = std::wstring(local) + L"\\Packages\\" + profile + L"\\probe.exe";
     std::wstring command = L"\"" + exe + L"\" --probe \"" + argv[1] + L"\" " + std::to_wstring(_wtoi(argv[2]));
+    wchar_t empty_environment[2]{};
     DWORD result = 1;
     if (length && length < MAX_PATH && ownLength && ownLength < MAX_PATH &&
         localLength && localLength < MAX_PATH && CopyFileW(self, exe.c_str(), TRUE) &&
         UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
                                   &caps, sizeof(caps), nullptr, nullptr) &&
         CreateProcessW(exe.c_str(), &command[0], nullptr, nullptr, FALSE,
-                       EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW,
-                       nullptr, system, &startup.StartupInfo, &child)) {
+                       EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
+                       empty_environment, system, &startup.StartupInfo, &child)) {
         unsigned short source = 0;
         HANDLE token{};
         DWORD flag = 0, size = 0, code = 0;
