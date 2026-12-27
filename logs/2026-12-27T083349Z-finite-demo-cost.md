@@ -1,0 +1,5 @@
+# Finite demo startup and recording cost
+
+2026-12-27 08:33:49 UTC. Ran `python -m life.benchmark_finite_demo` twice on Linux. Each pass explicitly launched eight separate 32-tick demos on seeds 3100–3107. Every record matched the reference and all eight per-seed byte hashes repeated. Output per pass was 136464 bytes. Median / maximum wall times per CLI invocation including startup and shutdown were 207.663 / 233.477 ms and 161.664 / 171.793 ms. These are executor timings. Target laptop measurement is pending. Four finite demo tests passed in 0.822 s. [Benchmark implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/4260245f4ff8b184f1fbf1b5ddfae82f76e600c1).
+
+Next release gate is native Windows outbound denial. Latest restricted loopback audit reported one permit and zero blocks. [Windows job](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/52075756980/job/161020653307). Previous [Pages build](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/52075895315) succeeded at 07:41:31 UTC.
