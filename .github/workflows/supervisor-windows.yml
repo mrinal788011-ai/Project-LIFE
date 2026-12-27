@@ -31,7 +31,11 @@ jobs:
         run: python -m unittest discover -s life -p test_windows_launch_latch.py -v
       - id: races
         run: python -m unittest discover -s life -p test_control_race.py -v
-      - run: python -m unittest discover -s life -p test_windows_owner.py -v
+      - name: Verify worker ownership and resource limits
+        run: python -m unittest discover -s life -p test_windows_owner.py -k OwnerLoss -v
+      - name: Verify AppContainer file and outbound isolation
+        if: ${{ !cancelled() }}
+        run: python -m unittest discover -s life -p test_windows_owner.py -k ContainerIsolation -v
       - name: Measure trusted worker stop latency
         if: ${{ !cancelled() && steps.races.outcome == 'success' }}
         run: python life/benchmark_stop.py

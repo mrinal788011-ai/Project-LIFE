@@ -80,7 +80,7 @@ def matching_flow_events(event_id, since, port, pid, peer_address, negative_peer
 
 
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
-class OwnerLoss(unittest.TestCase):
+class ContainerIsolation(unittest.TestCase):
     def test_capability_free_container_launch(self):
         """Launch a fixed child in a disposable profile and verify its token."""
         source = Path(__file__).with_name("windows_container_smoke.cpp").resolve()
@@ -180,6 +180,9 @@ class OwnerLoss(unittest.TestCase):
                 else:
                     self.assertEqual(restricted.returncode, 0)
 
+
+@unittest.skipUnless(sys.platform == "win32", "requires native Windows")
+class OwnerLoss(unittest.TestCase):
     def test_confinement_probe_positive_control(self):
         probe = Path(__file__).with_name("confinement_probe.py")
         with tempfile.TemporaryDirectory() as directory, socket.socket() as listener:
