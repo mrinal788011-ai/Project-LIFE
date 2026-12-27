@@ -9,7 +9,7 @@ class StopAudit(unittest.TestCase):
     def test_poll_failure_is_recorded_and_retry_is_explicit(self):
         supervisor = Supervisor()
         supervisor.reset()
-        worker = Mock()
+        worker = Mock(exit_unconfirmed=False)
         worker.poll.side_effect = OSError("status unavailable")
         supervisor.worker = worker
 
@@ -33,3 +33,4 @@ class StopAudit(unittest.TestCase):
         self.assertEqual([entry["sequence"] for entry in supervisor.audit],
                          list(range(8, supervisor.AUDIT_CAPACITY + 8)))
         self.assertIs(last, supervisor.audit[-1])
+
