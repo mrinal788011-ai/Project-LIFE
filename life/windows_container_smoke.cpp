@@ -154,15 +154,17 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring command = L"\"" + exe + L"\" --probe \"" + argv[1] + L"\" " + std::to_wstring(_wtoi(argv[2]));
     wchar_t empty_environment[2]{};
     DWORD result = 1;
+    const char* stage = "validate launcher paths";
     if (length && length < MAX_PATH && ownLength && ownLength < MAX_PATH &&
-        localLength && localLength < MAX_PATH && CopyFileW(self, exe.c_str(), TRUE) &&
-        UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
-                                  &caps, sizeof(caps), nullptr, nullptr) &&
-        UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST,
-                                  &job, sizeof(job), nullptr, nullptr) &&
-        CreateProcessW(exe.c_str(), &command[0], nullptr, nullptr, FALSE,
+        localLength && localLength < MAX_PATH && (stage = "copy fixed probe", CopyFileW(self, exe.c_str(), TRUE)) &&
+        (stage = "set security capabilities", UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
+                                  &caps, sizeof(caps), nullptr, nullptr)) &&
+        (stage = "set job list", UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST,
+                                  &job, sizeof(job), nullptr, nullptr)) &&
+        (stage = "create suspended probe", CreateProcessW(exe.c_str(), &command[0], nullptr, nullptr, FALSE,
                        EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
-                       empty_environment, system, &startup.StartupInfo, &child)) {
+                       empty_environment, system, &startup.StartupInfo, &child))) {
+        stage = "verify or execute probe";
         BOOL in_job = FALSE;
         bool owned = IsProcessInJob(child.hProcess, job, &in_job) && in_job;
         if (owned) std::fprintf(stderr, "Suspended probe belongs to bounded job\n");
@@ -205,7 +207,7 @@ int wmain(int argc, wchar_t** argv) {
         CloseHandle(child.hThread);
         CloseHandle(child.hProcess);
     }
-    if (result) std::fprintf(stderr, "container smoke failed (last error %lu)\n", GetLastError());
+    if (result) std::fprintf(stderr, "container smoke failed at %s (last error %lu)\n", stage, GetLastError());
     CloseHandle(job);
     DeleteProcThreadAttributeList(attrs);
     FreeSid(sid);
