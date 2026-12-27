@@ -1,3 +1,4 @@
+import os
 import json
 from pathlib import Path
 import tempfile
@@ -103,3 +104,12 @@ class FiniteDemo(unittest.TestCase):
                 self.assertEqual(error.exception.code, 2)
                 supervisor.assert_not_called()
                 output.buffer.write.assert_not_called()
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "requires a POSIX FIFO")
+    def test_resume_refuses_fifo_without_a_writer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cursor = Path(directory) / "cursor"
+            os.mkfifo(cursor)
+            result = self.invoke("--reset", "--resume-from", str(cursor))
+            self.assertEqual((result.returncode, result.stdout), (2, b""))
+            self.assertIn(b"regular file", result.stderr)

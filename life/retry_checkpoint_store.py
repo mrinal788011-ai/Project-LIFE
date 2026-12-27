@@ -1,6 +1,7 @@
 """Caller-owned storage for a single writer's finite retry checkpoint."""
 import json
 import os
+import stat
 from pathlib import Path
 import tempfile
 import sys
@@ -38,7 +39,12 @@ def _unique_fields(pairs):
 
 
 def load(path):
-    with open(path, "rb") as stream:
+    def open_cursor(filename, flags):
+        return os.open(filename, flags | getattr(os, "O_NONBLOCK", 0))
+
+    with open(path, "rb", opener=open_cursor) as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError("checkpoint must be a regular file")
         data = stream.read(513)
     if len(data) > 512:
         raise ValueError("checkpoint exceeds 512 bytes")
