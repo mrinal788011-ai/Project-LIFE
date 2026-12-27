@@ -146,6 +146,7 @@ class ContainerIsolation(unittest.TestCase):
                 restricted = subprocess.run([exe, str(fixture), port], capture_output=True,
                                             env={**os.environ, "LIFE_RESTRICTED_ENV_CANARY": "present"},
                                             text=True, timeout=15)
+                self.assertIn("Suspended probe belongs to bounded job", restricted.stderr.splitlines())
                 self.assertIn("Suspended probe token: zero capability SIDs", restricted.stderr.splitlines(),
                               "launcher did not confirm the effective capability list")
                 self.assertIn("Suspended probe token: expected profile SID", restricted.stderr.splitlines())

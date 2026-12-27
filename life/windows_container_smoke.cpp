@@ -120,11 +120,23 @@ int wmain(int argc, wchar_t** argv) {
         return 1;
     SECURITY_CAPABILITIES caps{};
     caps.AppContainerSid = sid;
+    HANDLE job = CreateJobObjectW(nullptr, nullptr);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE |
+                                              JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
+    limits.BasicLimitInformation.ActiveProcessLimit = 1;
+    if (!job || !SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
+        if (job) CloseHandle(job);
+        DeleteAppContainerProfile(profile.c_str());
+        FreeSid(sid);
+        return 2;
+    }
     SIZE_T bytes = 0;
-    InitializeProcThreadAttributeList(nullptr, 1, 0, &bytes);
+    InitializeProcThreadAttributeList(nullptr, 2, 0, &bytes);
     std::vector<BYTE> storage(bytes);
     auto attrs = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
-    if (!InitializeProcThreadAttributeList(attrs, 1, 0, &bytes)) {
+    if (!InitializeProcThreadAttributeList(attrs, 2, 0, &bytes)) {
+        CloseHandle(job);
         DeleteAppContainerProfile(profile.c_str());
         FreeSid(sid);
         return 2;
@@ -146,9 +158,14 @@ int wmain(int argc, wchar_t** argv) {
         localLength && localLength < MAX_PATH && CopyFileW(self, exe.c_str(), TRUE) &&
         UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
                                   &caps, sizeof(caps), nullptr, nullptr) &&
+        UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST,
+                                  &job, sizeof(job), nullptr, nullptr) &&
         CreateProcessW(exe.c_str(), &command[0], nullptr, nullptr, FALSE,
                        EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
                        empty_environment, system, &startup.StartupInfo, &child)) {
+        BOOL in_job = FALSE;
+        bool owned = IsProcessInJob(child.hProcess, job, &in_job) && in_job;
+        if (owned) std::fprintf(stderr, "Suspended probe belongs to bounded job\n");
         unsigned short source = 0;
         HANDLE token{};
         DWORD flag = 0, size = 0, code = 0;
@@ -169,7 +186,7 @@ int wmain(int argc, wchar_t** argv) {
                 expected_profile = actual && IsValidSid(actual) && EqualSid(actual, sid);
             }
             if (expected_profile) std::fprintf(stderr, "Suspended probe token: expected profile SID\n");
-            if (expected_profile && empty_capabilities && GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
+            if (owned && expected_profile && empty_capabilities && GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
                 && size == sizeof(flag) && flag == 1 && ResumeThread(child.hThread) != DWORD(-1)
                 && ((source = observe_source(child, static_cast<unsigned short>(_wtoi(argv[2])))), true)
                 && WaitForSingleObject(child.hProcess, 3000) == WAIT_OBJECT_0
@@ -189,6 +206,7 @@ int wmain(int argc, wchar_t** argv) {
         CloseHandle(child.hProcess);
     }
     if (result) std::fprintf(stderr, "container smoke failed (last error %lu)\n", GetLastError());
+    CloseHandle(job);
     DeleteProcThreadAttributeList(attrs);
     FreeSid(sid);
     DeleteFileW(exe.c_str());
