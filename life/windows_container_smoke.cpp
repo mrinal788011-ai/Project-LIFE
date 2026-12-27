@@ -131,11 +131,12 @@ int wmain(int argc, wchar_t** argv) {
         FreeSid(sid);
         return 2;
     }
+    DWORD package_policy = PROCESS_CREATION_ALL_APPLICATION_PACKAGES_OPT_OUT;
     SIZE_T bytes = 0;
-    InitializeProcThreadAttributeList(nullptr, 2, 0, &bytes);
+    InitializeProcThreadAttributeList(nullptr, 3, 0, &bytes);
     std::vector<BYTE> storage(bytes);
     auto attrs = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
-    if (!InitializeProcThreadAttributeList(attrs, 2, 0, &bytes)) {
+    if (!InitializeProcThreadAttributeList(attrs, 3, 0, &bytes)) {
         CloseHandle(job);
         DeleteAppContainerProfile(profile.c_str());
         FreeSid(sid);
@@ -166,6 +167,9 @@ int wmain(int argc, wchar_t** argv) {
         localLength && localLength < MAX_PATH && (stage = "copy fixed probe", CopyFileW(self, exe.c_str(), TRUE)) &&
         (stage = "set security capabilities", UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
                                   &caps, sizeof(caps), nullptr, nullptr)) &&
+        (stage = "restrict package access", UpdateProcThreadAttribute(attrs, 0,
+                                  PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY,
+                                  &package_policy, sizeof(package_policy), nullptr, nullptr)) &&
         (stage = "set job list", UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST,
                                   &job, sizeof(job), nullptr, nullptr)) &&
         (stage = "create suspended probe", CreateProcessW(exe.c_str(), &command[0], nullptr, nullptr, FALSE,
@@ -195,7 +199,11 @@ int wmain(int argc, wchar_t** argv) {
                 expected_profile = actual && IsValidSid(actual) && EqualSid(actual, sid);
             }
             if (expected_profile) std::fprintf(stderr, "Suspended probe token: expected profile SID\n");
-            if (owned && expected_profile && empty_capabilities && GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
+            DWORD lpac = 0;
+            bool restricted_package = GetTokenInformation(token, TokenIsLessPrivilegedAppContainer,
+                &lpac, sizeof(lpac), &size) && size == sizeof(lpac) && lpac == 1;
+            if (restricted_package) std::fprintf(stderr, "Suspended probe token: LPAC verified\n");
+            if (restricted_package && owned && expected_profile && empty_capabilities && GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
                 && size == sizeof(flag) && flag == 1 && ResumeThread(child.hThread) != DWORD(-1)
                 && ((source = observe_source(child, static_cast<unsigned short>(_wtoi(argv[2])))), true)
                 && WaitForSingleObject(child.hProcess, 3000) == WAIT_OBJECT_0
