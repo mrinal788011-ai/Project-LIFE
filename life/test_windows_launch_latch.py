@@ -22,3 +22,18 @@ class WindowsLaunchLatch(unittest.TestCase):
                     supervisor.start(["demo"])
                 supervisor.reset()
                 self.assertFalse(supervisor.latched)
+
+    def test_incomplete_grant_drains_owned_job_before_returning(self):
+        supervisor = Supervisor()
+        supervisor.reset()
+        with patch("supervisor.sys.platform", "win32"), patch("supervisor.subprocess.Popen") as launch, patch("windows_drain.DrainJob") as job:
+            owner = launch.return_value
+            owner.stdin.write.return_value = 1
+            with self.assertRaisesRegex(OSError, "incomplete grant"):
+                supervisor.start(["demo"])
+            self.assertTrue(supervisor.latched)
+            job.return_value.drain.assert_called_once_with()
+            owner.wait.assert_called_once_with(timeout=1.5)
+            self.assertIsNone(supervisor._job)
+            with self.assertRaisesRegex(RuntimeError, "Start blocked"):
+                supervisor.start(["demo"])

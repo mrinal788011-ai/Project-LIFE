@@ -60,14 +60,20 @@ class Supervisor:
                                                    stdin=subprocess.PIPE, stdout=stdout, close_fds=True)
                     launched = self.worker
                     self._job = launch_job = DrainJob(self.worker.pid)
-                    self.worker.stdin.write(b"AG")
+                    if self.worker.stdin.write(b"AG") != 2:
+                        raise OSError("Worker startup failed (incomplete grant)")
                     self.worker.stdin.flush()
                     self.latched = False
                 except (OSError, ValueError, TypeError):
                     self.latched = True
                     receipt_dir.cleanup()
-                    if self.worker and self.worker.stdin:
-                        self.worker.stdin.close()
+                    try:
+                        if self.worker and self.worker.stdin:
+                            self.worker.stdin.close()
+                    finally:
+                        if self._job is not None:
+                            self._finish_job()
+                            self.worker.wait(timeout=1.5)
                     raise
             else:
                 try:
