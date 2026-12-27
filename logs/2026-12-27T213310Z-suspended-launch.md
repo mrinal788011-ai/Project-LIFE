@@ -1,0 +1,5 @@
+# Windows containment stops before child execution
+
+2026-12-27 21:33:10 UTC. The [native fixture](https://github.com/mrinal788011-ai/Project-LIFE/commit/061a6dbdaabd93a87460c7fc37c718bd7a1df5fd) now requests atomic assignment to a single-process kill-on-close job and checks membership before resume. Native CI did not reach that check. The preceding revision already reported error 203. [Stage diagnostics](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/52174457149) localized the error to CreateProcessW. Supplying only a trusted SystemRoot in the child environment [also returned 203](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/52174604083). No child or outbound result was observed in these attempts. Linux supervisor tests passed 13 with 14 native skips.
+
+Milestone remains blocked. Next test is to identify the required launch environment from Windows process-creation diagnostics while retaining explicit allowlisting, token validation, job ownership and the outbound gate. [Tested revision](https://github.com/mrinal788011-ai/Project-LIFE/commit/76cae711f29290862f084e83a1dd1a619bc05fd9).
