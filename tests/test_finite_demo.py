@@ -90,3 +90,16 @@ class FiniteDemo(unittest.TestCase):
             whole = json.loads(self.invoke("--reset", "--seed", "3110").stdout)
             self.assertEqual(json.loads(resumed.stdout), {
                 "events": whole["events"][7:], "checkpoint": whole["checkpoint"]})
+
+    def test_ambiguous_checkpoint_rejected_before_launch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cursor = Path(directory) / "cursor.json"
+            cursor.write_bytes(b'{"schema":"eden.retry-two-bursts.v1","seed":0,"next_tick":2,"next_tick":3}')
+            with patch.object(finite_demo, "Supervisor") as supervisor, \
+                    patch.object(sys, "argv", ["finite_demo", "--reset", "--resume-from", str(cursor)]), \
+                    patch.object(sys, "stderr"), patch.object(sys, "stdout") as output:
+                with self.assertRaises(SystemExit) as error:
+                    finite_demo.main()
+                self.assertEqual(error.exception.code, 2)
+                supervisor.assert_not_called()
+                output.buffer.write.assert_not_called()

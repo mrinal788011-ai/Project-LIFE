@@ -28,12 +28,21 @@ def save(path, checkpoint, *, publish=None):
             staged.unlink(missing_ok=True)
 
 
+def _unique_fields(pairs):
+    fields = {}
+    for name, value in pairs:
+        if name in fields:
+            raise ValueError("duplicate checkpoint field")
+        fields[name] = value
+    return fields
+
+
 def load(path):
     with open(path, "rb") as stream:
         data = stream.read(513)
     if len(data) > 512:
         raise ValueError("checkpoint exceeds 512 bytes")
-    _, checkpoint = advance(json.loads(data.decode("utf-8")), 0)
+    _, checkpoint = advance(json.loads(data.decode("utf-8"), object_pairs_hook=_unique_fields), 0)
     return checkpoint
 
 def launch_segment(supervisor, path, steps, *, stdout=None):
