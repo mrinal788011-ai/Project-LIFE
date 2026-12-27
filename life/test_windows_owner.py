@@ -179,7 +179,7 @@ class ContainerIsolation(unittest.TestCase):
                     print(f"Explicit WFP outbound block records for restricted flow: {matches}")
                     self.assertGreater(matches, 0, "loopback timeout has no matching WFP denial")
                 else:
-                    self.assertEqual(restricted.returncode, 0)
+                    self.assertEqual(restricted.returncode, 0, restricted.stderr)
 
 
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
