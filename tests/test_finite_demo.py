@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import tempfile
 import subprocess
 import sys
 import unittest
@@ -56,3 +57,22 @@ class FiniteDemo(unittest.TestCase):
             self.assertTrue(control.latched)
             self.assertEqual(len(control.audit), 1)
             output.buffer.write.assert_not_called()
+
+    def test_resume_replays_only_remaining_ticks(self):
+        first = self.invoke("--reset", "--steps", "11")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        prefix = json.loads(first.stdout)
+        with tempfile.TemporaryDirectory() as directory:
+            cursor = Path(directory) / "cursor.json"
+            original = json.dumps(prefix["checkpoint"]).encode()
+            cursor.write_bytes(original)
+            resumed = self.invoke("--reset", "--resume-from", str(cursor))
+            self.assertEqual(resumed.returncode, 0, resumed.stderr)
+            suffix = json.loads(resumed.stdout)
+            whole = json.loads(self.invoke("--reset").stdout)
+            self.assertEqual(prefix["events"] + suffix["events"], whole["events"])
+            self.assertEqual(suffix["checkpoint"], whole["checkpoint"])
+            self.assertEqual(cursor.read_bytes(), original)
+            cursor.write_text(json.dumps(suffix["checkpoint"]))
+            exhausted = self.invoke("--reset", "--resume-from", str(cursor))
+            self.assertEqual((exhausted.returncode, exhausted.stdout), (2, b""))

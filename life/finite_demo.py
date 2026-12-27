@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-from .retry_checkpoint_store import accept_supervised_segment, launch_segment, save
+from .retry_checkpoint_store import accept_supervised_segment, launch_segment, load, save
 from .supervisor import Supervisor
 
 
@@ -12,22 +12,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reset", action="store_true", required=True,
                         help="explicitly reset the fresh supervisor for this run")
-    parser.add_argument("--seed", type=int, default=1800)
-    parser.add_argument("--steps", type=int, choices=range(1, 33), default=32)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--resume-from", type=Path, metavar="CURSOR",
+                        help="read the checkpoint object from an earlier demo result")
+    source.add_argument("--seed", type=int, default=1800)
+    parser.add_argument("--steps", type=int, choices=range(1, 33))
     args = parser.parse_args()
     if not 0 <= args.seed < 2**32:
         parser.error("seed must be an unsigned 32-bit integer")
     start = {"schema": "eden.retry-two-bursts.v1", "seed": args.seed, "next_tick": 0}
+    if args.resume_from is not None:
+        try:
+            start = load(args.resume_from)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+    remaining = 32 - start["next_tick"]
+    steps = remaining if args.steps is None else args.steps
+    if not 1 <= steps <= remaining:
+        parser.error("segment must fit the remaining trial")
     with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryFile() as capture:
         path = Path(directory) / "cursor.json"
         save(path, start)
         supervisor = Supervisor()
         supervisor.reset()
         try:
-            receipt = launch_segment(supervisor, path, args.steps, stdout=capture)
+            receipt = launch_segment(supervisor, path, steps, stdout=capture)
             receipt[0].wait(timeout=5)
             capture.seek(0)
-            accept_supervised_segment(supervisor, receipt, path, start, args.steps, capture)
+            accept_supervised_segment(supervisor, receipt, path, start, steps, capture)
         finally:
             shutdown = supervisor.emergency_stop()
         if shutdown["outcome"] not in {"already stopped", "terminated", "killed"}:
