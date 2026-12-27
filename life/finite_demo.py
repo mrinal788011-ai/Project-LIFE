@@ -1,9 +1,11 @@
 """Run one operator-authorized finite EDEN segment and print its validated events."""
 import argparse
+import json
 from pathlib import Path
 import sys
 import tempfile
 
+from .eden_social_trial import replay
 from .retry_checkpoint_store import accept_supervised_segment, launch_segment, load, save
 from .supervisor import Supervisor
 
@@ -17,7 +19,10 @@ def main():
                         help="read the checkpoint object from an earlier demo result")
     source.add_argument("--seed", type=int, default=1800)
     parser.add_argument("--steps", type=int, choices=range(1, 33))
-    parser.add_argument("--checkpoint-only", action="store_true",
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--html", action="store_true",
+                        help="render this verified segment as an offline HTML event table")
+    output.add_argument("--checkpoint-only", action="store_true",
                         help="emit only the validated cursor for a later --resume-from run")
     args = parser.parse_args()
     if not 0 <= args.seed < 2**32:
@@ -50,7 +55,10 @@ def main():
             sys.stdout.buffer.write(path.read_bytes() + b"\n")
         else:
             capture.seek(0)
-            sys.stdout.buffer.write(capture.read())
+            record = capture.read()
+            if args.html:
+                record = replay(json.loads(record)["events"]).encode("utf-8")
+            sys.stdout.buffer.write(record)
 
 
 if __name__ == "__main__":

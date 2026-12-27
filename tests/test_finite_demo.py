@@ -113,3 +113,18 @@ class FiniteDemo(unittest.TestCase):
             result = self.invoke("--reset", "--resume-from", str(cursor))
             self.assertEqual((result.returncode, result.stdout), (2, b""))
             self.assertIn(b"regular file", result.stderr)
+
+    def test_resumed_html_renders_only_verified_segment(self):
+        from life.eden_social_trial import replay
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cursor.json"
+            saved = self.invoke("--reset", "--steps", "12", "--checkpoint-only")
+            self.assertEqual(saved.returncode, 0, saved.stderr)
+            path.write_bytes(saved.stdout)
+            args = ["--reset", "--resume-from", str(path), "--steps", "5"]
+            rendered = self.invoke(*args, "--html")
+            self.assertEqual(rendered.returncode, 0, rendered.stderr)
+            events = json.loads(self.invoke(*args).stdout)["events"]
+            self.assertEqual([e["tick"] for e in events], list(range(12, 17)))
+            self.assertEqual(rendered.stdout.decode("utf-8"), replay(events))
