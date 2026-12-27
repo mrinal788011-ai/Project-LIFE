@@ -29,7 +29,9 @@ def main():
             capture.seek(0)
             accept_supervised_segment(supervisor, receipt, path, start, args.steps, capture)
         finally:
-            supervisor.emergency_stop()
+            shutdown = supervisor.emergency_stop()
+        if shutdown["outcome"] not in {"already stopped", "terminated", "killed"}:
+            raise RuntimeError("Worker shutdown unconfirmed")
         capture.seek(0)
         sys.stdout.buffer.write(capture.read())
 

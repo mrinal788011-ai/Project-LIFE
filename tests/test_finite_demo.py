@@ -3,6 +3,9 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
+
+from life import finite_demo
 
 from life.retry_checkpoint import advance
 
@@ -29,3 +32,27 @@ class FiniteDemo(unittest.TestCase):
                 run = self.invoke(*args)
                 self.assertEqual(run.returncode, 2)
                 self.assertEqual(run.stdout, b"")
+
+    def test_unconfirmed_shutdown_withholds_record(self):
+        stop = finite_demo.Supervisor.emergency_stop
+
+        def unconfirmed(supervisor):
+            return {**stop(supervisor), "outcome": "unconfirmed"}
+
+        with patch.object(finite_demo.Supervisor, "emergency_stop", unconfirmed), \
+                patch.object(sys, "argv", ["finite_demo", "--reset", "--steps", "1"]), \
+                patch.object(sys, "stdout") as output:
+            with self.assertRaisesRegex(RuntimeError, "shutdown unconfirmed"):
+                finite_demo.main()
+            output.buffer.write.assert_not_called()
+
+    def test_launch_failure_calls_stop_and_withholds_record(self):
+        control = finite_demo.Supervisor()
+        with patch.object(finite_demo, "Supervisor", return_value=control), \
+                patch.object(finite_demo, "launch_segment", side_effect=OSError("launch failed")), \
+                patch.object(sys, "argv", ["finite_demo", "--reset"]), patch.object(sys, "stdout") as output:
+            with self.assertRaisesRegex(OSError, "launch failed"):
+                finite_demo.main()
+            self.assertTrue(control.latched)
+            self.assertEqual(len(control.audit), 1)
+            output.buffer.write.assert_not_called()
