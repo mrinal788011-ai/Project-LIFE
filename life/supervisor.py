@@ -76,7 +76,7 @@ class Supervisor:
                     else:
                         from posix_worker import OwnedWorker
                     self.worker = launched = OwnedWorker(command) if stdout is None else OwnedWorker(command, stdout=stdout)
-                    launched.stdin.write(b"G")
+                    launched.grant()
                 except (OSError, ValueError, TypeError, IndexError):
                     self.latched = True
                     raise

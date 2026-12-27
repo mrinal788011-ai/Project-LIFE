@@ -36,6 +36,16 @@ class OwnedWorker:
         self.returncode = None
         self._lock = threading.Lock()
 
+    def grant(self):
+        try:
+            if self.stdin.write(b"G") != 1:
+                raise OSError("Worker launch grant was not delivered")
+        except (OSError, ValueError):
+            self.ready.close()
+            self.stop()
+            self.wait(timeout=1.5)
+            raise
+
     def acknowledge(self):
         try:
             if not select.select([self.ready], [], [], 2)[0]:
