@@ -45,10 +45,17 @@ for(let j=0;j<parsed.recordings.length;j++){
  assert.equal(Number(cells[8].textContent), 100 * finds - spent);
  console.log(rec.label, 'confirmed/contradicted/unchecked', outcomes.join('/'));
  assert.equal(els.ticks.children.length,rec.data.events.length);
+ const visits = {Adam: ["unvisited","unvisited"], Eve: ["unvisited","unvisited"]};
  const memory = {Adam: {}, Eve: {}};
  for(let i=0;i<rec.data.events.length;i++){
    els.ticks.children[i].click();
    const e=rec.data.events[i];
+   visits[e.receiver][e.action] = e.observed+' at tick '+e.tick;
+   for (const name of ['Adam','Eve']) {
+     const cells = visits[name];
+     assert.equal(els[name.toLowerCase()+'Visits'].textContent,
+                  'Latest visits: Cell 0 — '+cells[0]+' · Cell 1 — '+cells[1]);
+   }
    // The sender observes its alternating cell even on silent ticks.
    const senderCell=e.tick%2;
    const senderKind=senderCell===e.action ? e.observed : (e.observed==='resource'?'hazard':'resource');

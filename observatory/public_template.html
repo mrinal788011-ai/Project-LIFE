@@ -22,7 +22,7 @@
 </section>
 <section class="panel"><div class="sectionhead"><h2>Decision inspector</h2><span id="phase" class="muted"></span></div><div class="scoreboard"><div class="metric"><strong id="successes">–</strong><span>Resource finds</span></div><div class="metric"><strong id="reports">–</strong><span>Reports</span></div><div class="metric"><strong id="points">–</strong><span>Net points</span></div></div>
 <div class="detail"><div class="eventline"><span>Sender → receiver</span><p id="roles"></p></div><div class="eventline"><span>Message / testimony</span><p id="message"></p></div><div class="eventline"><span>Action and observed outcome</span><p id="action"></p></div><div class="eventline"><span>Receiver belief at visited cell</span><p id="belief"></p></div><div class="eventline"><span>Prior rewards for sender's policy</span><p id="prior"></p></div></div>
-<div class="agentcards"><div class="agentcard"><h3>Adam</h3><p id="adam"></p></div><div class="agentcard"><h3>Eve</h3><p id="eve"></p></div></div>
+<div class="agentcards"><div class="agentcard"><h3>Adam</h3><p id="adam"></p><p id="adamVisits"></p></div><div class="agentcard"><h3>Eve</h3><p id="eve"></p><p id="eveVisits"></p></div></div>
 <details><summary>Raw recorded event</summary><pre id="raw"></pre></details></section>
 <section class="panel"><div class="sectionhead"><h2>Recording results</h2><span class="muted">32 ticks per recording</span></div><div class="tablewrap"><table><thead><tr><th>Policy</th><th>Finds</th><th>Reports</th><th>Confirmed</th><th>Contradicted</th><th>Unchecked</th><th>World seed</th><th>Message points spent</th><th>Net points</th></tr></thead><tbody id="comparisons"></tbody></table></div><p class="muted" style="margin-top:9px">A report is checked when the receiver visits its reported cell. Compare learned, silent, honest, shuffled and resource-only on world 0 at 10 points per report. Held-out learned uses separate training. The mixed pair and two-disruption trial use different worlds and costs. Each find earns 100 points before message costs.</p></section>
 <section class="panel"><div class="sectionhead"><h2>Development timeline</h2><a class="muted" href="https://github.com/mrinal788011-ai/Project-LIFE/tree/main/logs">All repository logs</a></div><p id="log-count" class="muted"></p><ul class="logs" id="logs"></ul></section>
@@ -56,7 +56,17 @@ function show(){
  text('message',e.sent===null?'No report sent':('Sent: cell '+e.sent.cell+' = '+e.sent.kind+' · Delivered: '+e.claim.kind+' · '+(e.verified===null?'not directly checked':e.verified?'verified':'contradicted')));
  text('action',e.receiver+' visited cell '+e.action+'; observed '+e.observed+'. '+e.net_points+' net points (cost '+e.message_cost+').');
  text('prior',e.prior_rewards===null?'Not recorded for scripted policy':e.sender+' '+(e.sent?'sent a report':'stayed silent')+'. Prior totals: Silent '+e.prior_rewards.silent+' · Send '+e.prior_rewards.send+' points');
- for(const name of ['Adam','Eve']){const receives=cumulative.filter(v=>v.receiver===name),sends=cumulative.filter(v=>v.sender===name&&v.sent);text(name.toLowerCase(),receives.filter(v=>v.success).length+'/'+receives.length+' finds · '+sends.length+' reports sent');}
+ for (const name of ['Adam','Eve']) {
+   const receives = cumulative.filter(v => v.receiver === name);
+   const sends = cumulative.filter(v => v.sender === name && v.sent);
+   const id = name.toLowerCase();
+   text(id, receives.filter(v => v.success).length+'/'+receives.length+' finds · '+sends.length+' reports sent');
+   const visits = [0, 1].map(cell => {
+     const last = receives.filter(v => v.action === cell).at(-1);
+     return 'Cell '+cell+' — '+(last ? last.observed+' at tick '+last.tick : 'unvisited');
+   });
+   text(id+'Visits', 'Latest visits: '+visits.join(' · '));
+ }
  text('raw',JSON.stringify(e,null,2));Array.from($('ticks').children).forEach((b,i)=>{b.classList.toggle('current',i===index);b.classList.toggle('past',i<=index);if(i===index)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
 }
 function seek(to){index=Math.max(0,Math.min(events().length-1,to));show();}
