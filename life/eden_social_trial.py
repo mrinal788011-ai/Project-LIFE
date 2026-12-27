@@ -159,10 +159,15 @@ if __name__ == "__main__":
                         default=0, help="points charged per message (success earns 100)")
     parser.add_argument("--training-seed", type=int, help="train learned senders in a separate world")
     parser.add_argument("--training-ticks", type=int, choices=(16, 32, 64), default=16)
+    parser.add_argument("--counterbalance-training", action="store_true",
+                        help="alternate practice order between four-tick training blocks")
     parser.add_argument("--format", choices=("html", "json"), default="html")
     parser.add_argument("--invert-ticks", type=int, nargs="+", choices=range(32), metavar="0..31",
                         help="invert delivered message interpretation on these world ticks")
     args = parser.parse_args()
+    if args.counterbalance_training and args.mode != "learned":
+        parser.error("--counterbalance-training requires --mode learned")
     events = trial(args.seed, args.mode, message_cost=args.message_cost, training_seed=args.training_seed,
-                   training_ticks=args.training_ticks, inverted_ticks=tuple(args.invert_ticks or ()))
+                   training_ticks=args.training_ticks, counterbalance_training=args.counterbalance_training,
+                   inverted_ticks=tuple(args.invert_ticks or ()))
     print(json.dumps({"schema": "eden.social.v1", "events": events}) if args.format == "json" else replay(events))
