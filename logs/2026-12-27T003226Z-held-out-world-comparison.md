@@ -1,0 +1,5 @@
+# Paired sender controls on 32 held-out worlds
+
+2026-12-27 00:32:26 UTC. Run `python -m life.evaluate_world_panels --paired`. Training seed 42, 16 training ticks, 32 evaluation ticks per world, ten points per message. Evaluation seeds 2400 through 2431. Two invocations produced identical CSV; the first took 0.103 s elapsed on this Linux executor. [Benchmark implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/201adb13e3f99b14039acf5ae8439de99cdaa625).
+
+Mean net points per world: learned 2880, honest 2880, resource-only 2217.5, silent 1600, shuffled 1267.5. Learned beat silence on 32/32 worlds (range +680 to +1880). A separate event comparison confirmed identical sent reports and receiver actions for learned and honest on all 1024 evaluation ticks. This panel varies world seeds with one training seed. Next vary training seeds under the same budget to measure sensitivity. Windows outbound isolation remains a release blocker. [Windows verification](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51997283905/job/160769022741).
