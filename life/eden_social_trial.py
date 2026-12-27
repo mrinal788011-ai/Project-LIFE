@@ -140,14 +140,16 @@ def _trial_events(seed, mode, rounds=32, *, message_cost=0, training_seed=None, 
 def replay(events):
     rows = []
     for event in events:
+        update = event.get("belief_update") or {}
         fields = [event.get("world_seed", "unrecorded"), event.get("training_seed"), event.get("phase", "unrecorded"), event.get("mode", "unrecorded"), event["tick"], event.get("sender", "unrecorded"),
                   event.get("prior_rewards", "unrecorded"), event["receiver"], event.get("sent", "unrecorded"),
                   event["claim"], event["action"], event["observed"], event["verified"],
+                  update.get("before", "unrecorded"), update.get("after", "unrecorded"),
                   event.get("message_cost", "unrecorded"), event.get("net_points", "unrecorded")]
         rows.append("<tr>" + "".join("<td>" + html.escape(json.dumps(v)) + "</td>" for v in fields) + "</tr>")
     return ("<!doctype html><meta charset=utf-8><title>EDEN social replay</title>"
             "<h1>EDEN social replay</h1><p>Finite two-cell trial · recorded events</p><table>"
-            "<tr><th>World seed<th>Separate training seed<th>Decision phase<th>Channel policy<th>Tick<th>Sender<th>Prior total rewards<th>Receiver<th>Sent claim<th>Delivered claim<th>Destination<th>Direct observation<th>Claim verified<th>Message cost<th>Net points"
+            "<tr><th>World seed<th>Separate training seed<th>Decision phase<th>Channel policy<th>Tick<th>Sender<th>Prior total rewards<th>Receiver<th>Sent claim<th>Delivered claim<th>Destination<th>Direct observation<th>Claim verified<th>Receiver belief before observation<th>Receiver belief after observation<th>Message cost<th>Net points"
             + "".join(rows) + "</table>")
 
 
