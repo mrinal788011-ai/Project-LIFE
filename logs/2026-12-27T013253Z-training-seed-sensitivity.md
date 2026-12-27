@@ -1,0 +1,5 @@
+# Fixed-budget sender training sensitivity
+
+2026-12-27 01:32:53 UTC. Run `python -m life.evaluate_world_panels --training-seeds`. Training seeds 0–31, 16 training ticks, worlds 2400–2431, 32 evaluation ticks per world and ten points per message. Two executions produced identical CSV. The first took 0.461 s elapsed on Linux. [Benchmark](https://github.com/mrinal788011-ai/Project-LIFE/commit/3e83bc6897744789111d401303833c7d14597379).
+
+All 1024 training/world pairs beat silence. On every world, 29 of the 32 trained policies tied the honest script (2880 net). The other three tied it on zero worlds. Seed 5 averaged 2227.5 net and Adam sent zero reports on his 512 evaluation turns. Seeds 20 and 22 averaged 2252.5 and Eve sent zero on her 512 turns. In each case the other sender reported on all 512 turns. These are results for this panel and cost. Next test whether balanced send/silence practice reduces this one-sender failure within the same training budget. Windows outbound isolation remains a persistent-release blocker. [Native results](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/51997283905/job/160769022741).
