@@ -186,7 +186,8 @@ class Supervisor:
         with self._control:
             if self.worker and self.worker.poll() is None:
                 raise RuntimeError('Worker still running')
+            # A repeated reset can enter armed. Disarm until cleanup is confirmed.
+            self.latched = True
             self._finish_job()
             self._require_known_exit()
             self.latched = False
-

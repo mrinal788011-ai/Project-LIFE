@@ -364,12 +364,15 @@ print('Released capacity reused')
         from unittest.mock import Mock
 
         control = Supervisor()
+        control.reset()  # A previous successful run left the supervisor armed.
         control._job = Mock()
         control._job.drain.side_effect = TimeoutError("process still active")
         with self.assertRaises(TimeoutError):
             control.reset()
         self.assertTrue(control.latched)
         control._job.close.assert_not_called()
+        with self.assertRaisesRegex(RuntimeError, "Start blocked"):
+            control.start([sys.executable, "-c", "pass"])
         control._job.drain.side_effect = None
         control.reset()
         self.assertFalse(control.latched)
