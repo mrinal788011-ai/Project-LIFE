@@ -1,0 +1,3 @@
+# Native isolation observations
+
+2026-12-28 10:32:28 UTC. [Implementation](https://github.com/mrinal788011-ai/Project-LIFE/commit/2af06e5b038a2f8e0414d7be958d3de494334d7c) reports observations from the existing strict test. [Windows job](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/52276452252) confirmed the unrestricted file and TCP round trips and absence of restricted fixture output. The combined isolation check failed. Absence alone does not establish a denied file operation. Checkpoint recovery and finite demo passed. Six Linux control and audit tests passed in 0.542 seconds. Persistent release stays blocked pending explicit sender-side denial. Next capture the restricted sender result and correlated outbound audit outcome separately.
