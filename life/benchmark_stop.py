@@ -41,6 +41,16 @@ def sample(delay):
                     raise
         if control.worker.poll() is None or not control.latched:
             raise RuntimeError("Stop was not confirmed")
+        if record["outcome"] not in {"terminated", "killed", "already stopped"}:
+            raise RuntimeError(f"Unconfirmed stop outcome: {record['outcome']}")
+        # Outside the timed interval: verify the public launch path enforces the latch.
+        try:
+            control.start([sys.executable, "-c", "pass"])
+        except RuntimeError as error:
+            if str(error) != "Start blocked":
+                raise
+        else:
+            raise RuntimeError("Launch accepted after emergency stop")
         return elapsed, record["seconds"]
     finally:
         stop_requested.set()
