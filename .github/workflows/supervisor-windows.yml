@@ -37,6 +37,9 @@ jobs:
         name: Verify AppContainer file and outbound isolation
         if: ${{ !cancelled() }}
         run: python -m unittest discover -s life -p test_windows_owner.py -k ContainerIsolation -v
+      - name: "Probe exit ${{ steps.confinement.outputs.launcher_exit }}, listener ${{ steps.confinement.outputs.listener }}, socket stage ${{ steps.confinement.outputs.socket_stage }}, WSA ${{ steps.confinement.outputs.wsa_error }}"
+        if: ${{ !cancelled() && steps.confinement.outputs.launcher_exit != '' }}
+        run: Write-Output 'Native probe observations recorded'
       - name: Unrestricted file and TCP round trips confirmed
         if: ${{ !cancelled() && steps.confinement.outputs.control_roundtrip == 'confirmed' }}
         run: Write-Output confirmed

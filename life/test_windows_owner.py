@@ -1,5 +1,6 @@
 import csv
 import io
+import re
 import json
 import socket
 import os
@@ -79,11 +80,11 @@ def matching_flow_events(event_id, since, port, pid, peer_address, negative_peer
     return matches, listener_matches, negative_matches
 
 
-def report_ci_observation(name):
+def report_ci_observation(name, value="confirmed"):
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as stream:
-            print(f"{name}=confirmed", file=stream)
+            print(f"{name}={value}", file=stream)
 
 
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
@@ -157,6 +158,21 @@ class ContainerIsolation(unittest.TestCase):
                 restricted = subprocess.run([exe, str(fixture), port], capture_output=True,
                                             env={**os.environ, "LIFE_RESTRICTED_ENV_CANARY": "present"},
                                             text=True, timeout=15)
+                report_ci_observation("launcher_exit", restricted.returncode)
+                diagnostic = re.search(r"^Socket diagnostic: stage=(\d+) WSA=(\d+)$",
+                                       restricted.stderr, re.MULTILINE)
+                if diagnostic:
+                    report_ci_observation("socket_stage", diagnostic[1])
+                    report_ci_observation("wsa_error", diagnostic[2])
+                listener.setblocking(False)
+                try:
+                    connection, _ = listener.accept()
+                except BlockingIOError:
+                    accepted = False
+                else:
+                    connection.close()
+                    accepted = True
+                report_ci_observation("listener", "accepted" if accepted else "empty")
                 self.assertIn("Suspended probe belongs to bounded job", restricted.stderr.splitlines())
                 self.assertIn("Suspended probe token: zero capability SIDs", restricted.stderr.splitlines(),
                               "launcher did not confirm the effective capability list")
@@ -164,9 +180,7 @@ class ContainerIsolation(unittest.TestCase):
                 print("Verified suspended probe profile SID and zero capability SIDs")
                 self.assertFalse((fixture / "output").exists())
                 report_ci_observation("restricted_output_absent")
-                listener.setblocking(False)
-                with self.assertRaises(BlockingIOError):
-                    listener.accept()
+                self.assertFalse(accepted, "restricted connection reached listener")
                 if restricted.returncode == 35:
                     report_ci_observation("file_denials_tcp_timeout")
                     # Report only this audit subcategory, as configured for this probe.
