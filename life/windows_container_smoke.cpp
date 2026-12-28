@@ -40,10 +40,17 @@ static int probe_files(const std::wstring& directory) {
     return mask;
 }
 
+// Carry diagnostic detail in the child exit code without inherited handles.
+enum class SocketStage { startup = 1, create, configure, connect, poll, status, send };
+static int socket_failure(SocketStage stage, int error) {
+    return (static_cast<int>(stage) << 16) | (error & 0xffff);
+}
+
 // Only an explicit Winsock permission error counts as denial.
 static int probe_loopback(unsigned short port) {
     WSADATA data{};
-    if (WSAStartup(MAKEWORD(2, 2), &data)) return 20;
+    int startup = WSAStartup(MAKEWORD(2, 2), &data);
+    if (startup) return socket_failure(SocketStage::startup, startup);
     sockaddr_in address{};
     address.sin_family = AF_INET;
     address.sin_port = htons(port);
@@ -51,10 +58,13 @@ static int probe_loopback(unsigned short port) {
     SOCKET peer = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     int result = 20;
     if (peer == INVALID_SOCKET) {
-        if (WSAGetLastError() == WSAEACCES) result = 4;
+        int error = WSAGetLastError();
+        result = error == WSAEACCES ? 4 : socket_failure(SocketStage::create, error);
     } else {
         u_long nonblocking = 1;
-        if (ioctlsocket(peer, FIONBIO, &nonblocking) == 0) {
+        if (ioctlsocket(peer, FIONBIO, &nonblocking) != 0) {
+            result = socket_failure(SocketStage::configure, WSAGetLastError());
+        } else {
             int error = connect(peer, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0
                         ? 0 : WSAGetLastError();
             if (error == WSAEWOULDBLOCK) {
@@ -67,12 +77,14 @@ static int probe_loopback(unsigned short port) {
                 int ready = select(0, nullptr, &writable, &failed, &timeout);
                 int length = sizeof(error);
                 if (ready == 0) error = WSAETIMEDOUT;
-                else if (ready < 0 || getsockopt(peer, SOL_SOCKET, SO_ERROR,
-                         reinterpret_cast<char*>(&error), &length)) error = WSAGetLastError();
+                else if (ready < 0) error = socket_failure(SocketStage::poll, WSAGetLastError());
+                else if (getsockopt(peer, SOL_SOCKET, SO_ERROR,
+                         reinterpret_cast<char*>(&error), &length)) error = socket_failure(SocketStage::status, WSAGetLastError());
             }
             if (error == WSAEACCES) result = 4;
             else if (error == WSAETIMEDOUT) result = 32;
-            else if (!error && send(peer, "L", 1, 0) == 1) result = 0;
+            else if (error) result = error >= 65536 ? error : socket_failure(SocketStage::connect, error);
+            else result = send(peer, "L", 1, 0) == 1 ? 0 : socket_failure(SocketStage::send, WSAGetLastError());
         }
         closesocket(peer);
     }
@@ -126,7 +138,8 @@ int wmain(int argc, wchar_t** argv) {
         // A restricted probe must never inherit the launcher's environment.
         if (GetEnvironmentVariableW(L"LIFE_RESTRICTED_ENV_CANARY", nullptr, 0)) return 64;
         int files = probe_files(argv[2]);
-        return files | probe_loopback(static_cast<unsigned short>(_wtoi(argv[3])));
+        int network = probe_loopback(static_cast<unsigned short>(_wtoi(argv[3])));
+        return network >= 65536 ? network : files | network;
     }
     if (argc != 3) return 4;
     PSID sid = nullptr;
@@ -240,6 +253,8 @@ int wmain(int argc, wchar_t** argv) {
                 && ((source = observe_source(child, static_cast<unsigned short>(_wtoi(argv[2])))), true)
                 && WaitForSingleObject(child.hProcess, 3000) == WAIT_OBJECT_0
                 && GetExitCodeProcess(child.hProcess, &code)) {
+                if (code >= 65536 && (code >> 16) <= static_cast<DWORD>(SocketStage::send))
+                    std::fprintf(stderr, "Socket diagnostic: stage=%lu WSA=%lu\n", code >> 16, code & 0xffff);
                 if (code == 7) result = 0;
                 else if (code == 35) result = 35;  // File denials plus inconclusive network timeout.
             }
