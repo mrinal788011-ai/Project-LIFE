@@ -47,10 +47,25 @@ static int socket_failure(SocketStage stage, int error) {
 }
 
 // Only an explicit Winsock permission error counts as denial.
+// Test only key-open rights. Never enumerate or return registry contents.
+static LSTATUS catalog_query_access() {
+    HKEY key{};
+    LSTATUS status = RegOpenKeyExW(HKEY_LOCAL_MACHINE,
+        L"SYSTEM\\CurrentControlSet\\Services\\WinSock2\\Parameters\\Protocol_Catalog9",
+        0, KEY_QUERY_VALUE, &key);
+    if (status == ERROR_SUCCESS) RegCloseKey(key);
+    return status;
+}
+
 static int probe_loopback(unsigned short port) {
     WSADATA data{};
     int startup = WSAStartup(MAKEWORD(2, 2), &data);
-    if (startup) return socket_failure(SocketStage::startup, startup);
+    if (startup) {
+        LSTATUS status = catalog_query_access();
+        // High byte: 1 = opened, 2 = denied, 3 = other failure.
+        int catalog = status == ERROR_SUCCESS ? 1 : status == ERROR_ACCESS_DENIED ? 2 : 3;
+        return (catalog << 24) | socket_failure(SocketStage::startup, startup);
+    }
     sockaddr_in address{};
     address.sin_family = AF_INET;
     address.sin_port = htons(port);
@@ -253,6 +268,12 @@ int wmain(int argc, wchar_t** argv) {
                 && ((source = observe_source(child, static_cast<unsigned short>(_wtoi(argv[2])))), true)
                 && WaitForSingleObject(child.hProcess, 3000) == WAIT_OBJECT_0
                 && GetExitCodeProcess(child.hProcess, &code)) {
+                if ((code >> 24) >= 1 && (code >> 24) <= 3 &&
+                    ((code >> 16) & 0xff) == static_cast<DWORD>(SocketStage::startup)) {
+                    std::fprintf(stderr, "Catalog query control=%ld restricted=%lu\n",
+                                 catalog_query_access(), code >> 24);
+                    code &= 0x00ffffff;
+                }
                 if (code >= 65536 && (code >> 16) <= static_cast<DWORD>(SocketStage::send))
                     std::fprintf(stderr, "Socket diagnostic: stage=%lu WSA=%lu\n", code >> 16, code & 0xffff);
                 if (code == 7) result = 0;
