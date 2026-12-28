@@ -62,7 +62,7 @@ def launch_segment(supervisor, path, steps, *, stdout=None):
                       str(start), str(steps)], stdout=stdout)
 
 
-def accept_segment(path, start, steps, output, returncode, *, publish=None):
+def accept_segment(path, start, steps, output, returncode, *, publish=None, return_record=False):
     """Single-writer caller supplies the completed worker's status and binary stdout."""
     if type(returncode) is not int or returncode != 0:
         raise ValueError("segment completion unconfirmed")
@@ -77,10 +77,10 @@ def accept_segment(path, start, steps, output, returncode, *, publish=None):
     if record not in (expected + b"\n", expected + b"\r\n"):
         raise ValueError("segment output differs from expected record")
     save(path, end, publish=publish)
-    return end
+    return (end, record) if return_record else end
 
-def accept_supervised_segment(supervisor, receipt, path, start, steps, output):
+def accept_supervised_segment(supervisor, receipt, path, start, steps, output, *, return_record=False):
     """Publish a verified result only while its original launch is still valid."""
     worker, _ = receipt
     return accept_segment(path, start, steps, output, worker.poll(),
-                          publish=lambda commit: supervisor.commit_if_current(receipt, commit))
+                          return_record=return_record, publish=lambda commit: supervisor.commit_if_current(receipt, commit))

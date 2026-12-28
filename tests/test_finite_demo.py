@@ -28,6 +28,23 @@ class FiniteDemo(unittest.TestCase):
                 expected = json.loads(json.dumps({"events": events, "checkpoint": end}))
                 self.assertEqual(json.loads(run.stdout), expected)
 
+    def test_output_uses_bytes_checked_before_shutdown(self):
+        accept = finite_demo.accept_supervised_segment
+
+        def replace_capture(supervisor, receipt, path, start, steps, capture, **kwargs):
+            result = accept(supervisor, receipt, path, start, steps, capture, **kwargs)
+            capture.seek(0)
+            capture.write(b"changed")
+            capture.truncate()
+            return result
+
+        with patch.object(finite_demo, "accept_supervised_segment", replace_capture), \
+                patch.object(sys, "argv", ["finite_demo", "--reset", "--steps", "1"]), \
+                patch.object(sys, "stdout") as output:
+            finite_demo.main()
+            record = json.loads(output.buffer.write.call_args.args[0])
+            self.assertEqual(record["checkpoint"]["next_tick"], 1)
+
     def test_invalid_requests_emit_no_record(self):
         for args in [(), ("--reset", "--seed", "-1"), ("--reset", "--steps", "33")]:
             with self.subTest(args=args):

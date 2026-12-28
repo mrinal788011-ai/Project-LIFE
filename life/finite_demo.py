@@ -46,16 +46,15 @@ def main():
             receipt = launch_segment(supervisor, path, steps, stdout=capture)
             receipt[0].wait(timeout=5)
             capture.seek(0)
-            accept_supervised_segment(supervisor, receipt, path, start, steps, capture)
+            end, record = accept_supervised_segment(
+                supervisor, receipt, path, start, steps, capture, return_record=True)
         finally:
             shutdown = supervisor.emergency_stop()
         if shutdown["outcome"] not in {"already stopped", "terminated", "killed"}:
             raise RuntimeError("Worker shutdown unconfirmed")
         if args.checkpoint_only:
-            sys.stdout.buffer.write(path.read_bytes() + b"\n")
+            sys.stdout.buffer.write(json.dumps(end).encode("ascii") + b"\n")
         else:
-            capture.seek(0)
-            record = capture.read()
             if args.html:
                 record = replay(json.loads(record)["events"]).encode("utf-8")
             sys.stdout.buffer.write(record)
