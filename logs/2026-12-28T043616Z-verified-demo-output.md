@@ -1,0 +1,5 @@
+# Finite demo emits the exact verified segment
+
+2026-12-28 04:36:16 UTC. The CLI previously reread worker output after validation and shutdown. A regression test replaced the capture after acceptance and reproduced publication of changed bytes. The [fix](https://github.com/mrinal788011-ai/Project-LIFE/commit/809cf683264374e8987072b8ced220f1038d88fa) retains the bounded validated record and cursor in memory for JSON, HTML and checkpoint-only output. Existing checkpoint callers retain their default return value. Output still requires confirmed shutdown.
+
+Linux: all 15 finite-demo and checkpoint-storage tests passed; supervisor discovery passed 13 with 14 native skips. [Windows verification](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/52225210314) passed the finite CLI, interrupted recovery and ownership checks. AppContainer isolation still fails. Persistent release remains blocked; next milestone is affirmative sender-side denial on Windows, with process-scoped startup evidence to distinguish the catalog-access failure.
