@@ -168,6 +168,7 @@ class ContainerIsolation(unittest.TestCase):
                 with self.assertRaises(BlockingIOError):
                     listener.accept()
                 if restricted.returncode == 35:
+                    report_ci_observation("file_denials_tcp_timeout")
                     # Report only this audit subcategory, as configured for this probe.
                     policy = subprocess.run(["auditpol", "/get",
                                              "/subcategory:{0CCE9226-69AE-11D9-BED3-505054503030}"],
@@ -182,11 +183,17 @@ class ContainerIsolation(unittest.TestCase):
                     matches, inbound, negative = matching_flow_events(
                         5157, since, port, pid, restricted_peer, control_address)
                     print(f"Restricted listener comparison: observed={inbound}, wrong_port={negative}")
-                    self.assertGreater(inbound, 0)
-                    self.assertEqual(negative, 0)
                     allowed, _, _ = matching_flow_events(
                         5156, since, port, pid, restricted_peer)
                     print(f"Restricted outbound audit: permitted={allowed}, blocked={matches}")
+                    if allowed:
+                        report_ci_observation("sender_permit")
+                    if matches:
+                        report_ci_observation("sender_block")
+                    if inbound:
+                        report_ci_observation("listener_block")
+                    self.assertGreater(inbound, 0)
+                    self.assertEqual(negative, 0)
                     self.assertEqual(allowed, 0, "restricted sender has a matching outbound permit")
                     print(f"Explicit WFP outbound block records for restricted flow: {matches}")
                     self.assertGreater(matches, 0, "loopback timeout has no matching WFP denial")

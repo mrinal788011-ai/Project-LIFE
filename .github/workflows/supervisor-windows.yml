@@ -43,6 +43,18 @@ jobs:
       - name: Restricted fixture output absent
         if: ${{ !cancelled() && steps.confinement.outputs.restricted_output_absent == 'confirmed' }}
         run: Write-Output confirmed
+      - name: Restricted file operations denied and TCP timed out
+        if: ${{ !cancelled() && steps.confinement.outputs.file_denials_tcp_timeout == 'confirmed' }}
+        run: Write-Output confirmed
+      - name: Restricted sender outbound permit observed
+        if: ${{ !cancelled() && steps.confinement.outputs.sender_permit == 'confirmed' }}
+        run: Write-Output confirmed
+      - name: Restricted sender outbound block observed
+        if: ${{ !cancelled() && steps.confinement.outputs.sender_block == 'confirmed' }}
+        run: Write-Output confirmed
+      - name: Restricted connection inbound listener block observed
+        if: ${{ !cancelled() && steps.confinement.outputs.listener_block == 'confirmed' }}
+        run: Write-Output confirmed
       - name: Measure trusted worker stop latency
         if: ${{ !cancelled() && steps.races.outcome == 'success' }}
         run: python life/benchmark_stop.py
