@@ -217,8 +217,10 @@ int wmain(int argc, wchar_t** argv) {
             }
             if (expected_profile) std::fprintf(stderr, "Suspended probe token: expected profile SID\n");
             DWORD lpac = 0;
-            bool restricted_package = GetTokenInformation(token, TokenIsLessPrivilegedAppContainer,
-                &lpac, sizeof(lpac), &size) && size == sizeof(lpac) && lpac == 1;
+            BOOL class_read = GetTokenInformation(token, TokenIsLessPrivilegedAppContainer,
+                &lpac, sizeof(lpac), &size);
+            bool class_unavailable = !class_read && GetLastError() == ERROR_INVALID_PARAMETER;
+            bool restricted_package = false;
             HANDLE impersonation{};
             if (DuplicateToken(token, SecurityImpersonation, &impersonation)) {
                 // World permits the user side in both cases. Only the package ACE differs.
@@ -226,8 +228,10 @@ int wmain(int argc, wchar_t** argv) {
                     L"O:SYG:SYD:(A;;0x1;;;WD)(A;;0x1;;;S-1-15-2-1)", false);
                 bool restricted_allowed = check_package_read(impersonation,
                     L"O:SYG:SYD:(A;;0x1;;;WD)(A;;0x1;;;S-1-15-2-2)", true);
-                std::fprintf(stderr, "Package ACL checks: ordinary denied=%d restricted allowed=%d\\n",
+                std::fprintf(stderr, "Package ACL checks: ordinary denied=%d restricted allowed=%d\n",
                              ordinary_denied, restricted_allowed);
+                restricted_package = ordinary_denied && restricted_allowed &&
+                    (class_unavailable || (class_read && size == sizeof(lpac) && lpac == 1));
                 CloseHandle(impersonation);
             }
             if (restricted_package) std::fprintf(stderr, "Suspended probe token: LPAC verified\n");
