@@ -127,7 +127,9 @@ class ContainerIsolation(unittest.TestCase):
                         subprocess.run(["auditpol", "/set", category, "/failure:enable"],
                                        check=True, timeout=5)
                 control_start = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-                with subprocess.Popen([exe, "--probe", str(fixture), port]) as control:
+                control_env = {name: os.environ[name] for name in ("LOCALAPPDATA", "SystemRoot")}
+                with subprocess.Popen([exe, "--probe", str(fixture), port], env=control_env,
+                                      cwd=Path(control_env["SystemRoot"]) / "System32") as control:
                     try:
                         self.assertEqual(control.wait(timeout=10), 0)
                     finally:
@@ -138,6 +140,7 @@ class ContainerIsolation(unittest.TestCase):
                     peer.settimeout(2)
                     self.assertEqual(peer.recv(1), b"L")
                 self.assertEqual((fixture / "output").read_bytes(), b"L")
+                print("Minimal-environment control completed file and TCP round trips")
                 (fixture / "output").unlink()
                 if hosted:
                     with self.subTest(flow="permitted control"):
