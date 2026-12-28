@@ -37,7 +37,9 @@ def sample(delay):
             try:
                 launch.result()
             except OSError as error:
-                if sys.platform != "win32" or "Worker startup failed" not in str(error):
+                expected = (str(error).startswith("Worker startup failed") if sys.platform == "win32"
+                            else str(error) == "Worker startup canceled")
+                if not expected:
                     raise
         if control.worker.poll() is None or not control.latched:
             raise RuntimeError("Stop was not confirmed")
