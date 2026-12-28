@@ -10,6 +10,21 @@ from supervisor import Supervisor
 
 
 class StopDuringLaunch(unittest.TestCase):
+    def test_failed_reset_poll_revokes_completed_launch(self):
+        control = Supervisor()
+        control.reset()
+        receipt = control.start([sys.executable, "-c", "pass"])
+        self.assertEqual(control.worker.wait(timeout=5), 0)
+        with patch.object(control.worker, "poll", side_effect=OSError("status unavailable")):
+            with self.assertRaisesRegex(OSError, "status unavailable"):
+                control.reset()
+        self.assertTrue(control.latched)
+        with self.assertRaisesRegex(RuntimeError, "Start blocked"):
+            control.start([sys.executable, "-V"])
+        control.reset()
+        with self.assertRaisesRegex(RuntimeError, "invalidated"):
+            control.commit_if_current(receipt, lambda: self.fail("published stale result"))
+
     def test_replacing_stopped_supervisor_requires_operator_reset(self):
         command = [sys.executable, "-c", "import time; time.sleep(10)"]
         first = Supervisor()

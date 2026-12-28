@@ -184,10 +184,17 @@ class Supervisor:
 
     def reset(self):
         with self._control:
-            if self.worker and self.worker.poll() is None:
-                raise RuntimeError('Worker still running')
-            # A repeated reset can enter armed. Disarm until cleanup is confirmed.
+            was_latched = self.latched
             self.latched = True
+            try:
+                running = self.worker is not None and self.worker.poll() is None
+            except BaseException:
+                self._epoch += 1
+                raise
+            if running:
+                self.latched = was_latched
+                raise RuntimeError('Worker still running')
+            self._epoch += 1
             self._finish_job()
             self._require_known_exit()
             self.latched = False
