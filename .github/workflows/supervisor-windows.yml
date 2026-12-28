@@ -33,9 +33,16 @@ jobs:
         run: python -m unittest discover -s life -p test_control_race.py -v
       - name: Verify worker ownership and resource limits
         run: python -m unittest discover -s life -p test_windows_owner.py -k OwnerLoss -v
-      - name: Verify AppContainer file and outbound isolation
+      - id: confinement
+        name: Verify AppContainer file and outbound isolation
         if: ${{ !cancelled() }}
         run: python -m unittest discover -s life -p test_windows_owner.py -k ContainerIsolation -v
+      - name: Unrestricted file and TCP round trips confirmed
+        if: ${{ !cancelled() && steps.confinement.outputs.control_roundtrip == 'confirmed' }}
+        run: Write-Output confirmed
+      - name: Restricted fixture output absent
+        if: ${{ !cancelled() && steps.confinement.outputs.restricted_output_absent == 'confirmed' }}
+        run: Write-Output confirmed
       - name: Measure trusted worker stop latency
         if: ${{ !cancelled() && steps.races.outcome == 'success' }}
         run: python life/benchmark_stop.py

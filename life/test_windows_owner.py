@@ -79,6 +79,13 @@ def matching_flow_events(event_id, since, port, pid, peer_address, negative_peer
     return matches, listener_matches, negative_matches
 
 
+def report_ci_observation(name):
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output:
+        with open(output, "a", encoding="utf-8") as stream:
+            print(f"{name}=confirmed", file=stream)
+
+
 @unittest.skipUnless(sys.platform == "win32", "requires native Windows")
 class ContainerIsolation(unittest.TestCase):
     def test_capability_free_container_launch(self):
@@ -140,6 +147,7 @@ class ContainerIsolation(unittest.TestCase):
                     peer.settimeout(2)
                     self.assertEqual(peer.recv(1), b"L")
                 self.assertEqual((fixture / "output").read_bytes(), b"L")
+                report_ci_observation("control_roundtrip")
                 print("Minimal-environment control completed file and TCP round trips")
                 (fixture / "output").unlink()
                 if hosted:
@@ -155,6 +163,7 @@ class ContainerIsolation(unittest.TestCase):
                 self.assertIn("Suspended probe token: expected profile SID", restricted.stderr.splitlines())
                 print("Verified suspended probe profile SID and zero capability SIDs")
                 self.assertFalse((fixture / "output").exists())
+                report_ci_observation("restricted_output_absent")
                 listener.setblocking(False)
                 with self.assertRaises(BlockingIOError):
                     listener.accept()
