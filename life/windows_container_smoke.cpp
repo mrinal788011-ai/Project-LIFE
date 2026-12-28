@@ -6,6 +6,7 @@
 #pragma comment(lib, "iphlpapi.lib")
 #pragma comment(lib, "ws2_32.lib")
 #include <userenv.h>
+#include <sddl.h>
 #include <cstdio>
 #include <vector>
 #include <string>
@@ -104,6 +105,22 @@ static unsigned short observe_source(const PROCESS_INFORMATION& child, unsigned 
     return 0;
 }
 
+// Compare two descriptors on the same suspended token. A successful API call
+// and an explicit access decision are both required for each result.
+static bool check_package_read(HANDLE token, const wchar_t* sddl, bool expected) {
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1,
+                                                            &descriptor, nullptr)) return false;
+    GENERIC_MAPPING mapping{1, 2, 4, 7};
+    PRIVILEGE_SET privileges{};
+    DWORD bytes = sizeof(privileges), granted = 0;
+    BOOL allowed = FALSE;
+    BOOL checked = AccessCheck(descriptor, token, 1, &mapping, &privileges, &bytes,
+                               &granted, &allowed);
+    LocalFree(descriptor);
+    return checked && (expected ? allowed && (granted & 1) : !allowed && granted == 0);
+}
+
 int wmain(int argc, wchar_t** argv) {
     if (argc == 4 && std::wstring(argv[1]) == L"--probe") {
         // A restricted probe must never inherit the launcher's environment.
@@ -182,7 +199,7 @@ int wmain(int argc, wchar_t** argv) {
         unsigned short source = 0;
         HANDLE token{};
         DWORD flag = 0, size = 0, code = 0;
-        if (OpenProcessToken(child.hProcess, TOKEN_QUERY, &token)) {
+        if (OpenProcessToken(child.hProcess, TOKEN_QUERY | TOKEN_DUPLICATE, &token)) {
             TOKEN_GROUPS capabilities{};
             DWORD capability_bytes = 0;
             bool empty_capabilities = GetTokenInformation(token, TokenCapabilities, &capabilities,
@@ -202,6 +219,17 @@ int wmain(int argc, wchar_t** argv) {
             DWORD lpac = 0;
             bool restricted_package = GetTokenInformation(token, TokenIsLessPrivilegedAppContainer,
                 &lpac, sizeof(lpac), &size) && size == sizeof(lpac) && lpac == 1;
+            HANDLE impersonation{};
+            if (DuplicateToken(token, SecurityImpersonation, &impersonation)) {
+                // World permits the user side in both cases. Only the package ACE differs.
+                bool ordinary_denied = check_package_read(impersonation,
+                    L"O:SYG:SYD:(A;;0x1;;;WD)(A;;0x1;;;S-1-15-2-1)", false);
+                bool restricted_allowed = check_package_read(impersonation,
+                    L"O:SYG:SYD:(A;;0x1;;;WD)(A;;0x1;;;S-1-15-2-2)", true);
+                std::fprintf(stderr, "Package ACL checks: ordinary denied=%d restricted allowed=%d\\n",
+                             ordinary_denied, restricted_allowed);
+                CloseHandle(impersonation);
+            }
             if (restricted_package) std::fprintf(stderr, "Suspended probe token: LPAC verified\n");
             if (restricted_package && owned && expected_profile && empty_capabilities && GetTokenInformation(token, TokenIsAppContainer, &flag, sizeof(flag), &size)
                 && size == sizeof(flag) && flag == 1 && ResumeThread(child.hThread) != DWORD(-1)
