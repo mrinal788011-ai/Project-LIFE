@@ -1,0 +1,5 @@
+# Restricted worker stops at Winsock startup
+
+2026-12-28 01:33:43 UTC. [Probe change](https://github.com/mrinal788011-ai/Project-LIFE/commit/23e70782f250d7db544c32485318e4a3ce7f4b66) transports the failing Winsock operation and error in a bounded child exit status. [Native Windows run](https://github.com/mrinal788011-ai/Project-LIFE/actions/runs/52202957207) reached the restricted worker and reported stage 1, error 10107, exit 75643. WSAStartup failed before socket creation or connection; explicit outbound denial remains unverified. The unrestricted control completed. [Winsock error codes](https://learn.microsoft.com/windows/win32/winsock/windows-sockets-error-codes-2) · [WSAStartup return contract](https://learn.microsoft.com/windows/win32/api/winsock/nf-winsock-wsastartup).
+
+Linux supervisor discovery passed 13 with 14 Windows skips. Next milestone: localize the Winsock startup dependency with a matched control using the same minimal environment. Keep the release gate closed pending affirmative denial evidence.
